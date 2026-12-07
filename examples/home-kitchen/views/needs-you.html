@@ -1,0 +1,8 @@
+<!-- Needs you: every open task that waits on a human, most urgent first. Empty is the good state. -->
+<div class="panel" id="list"></div>
+<script>
+function onData(d) {
+  const tasks = query(d.tasks, { filter: ['needs_you=yes', 'state!=done'], sort: 'due' }).flatMap(g => g.tasks);
+  list.innerHTML = tasks.map(t => ui.row(t)).join('') || '<p class="empty">Nothing: the agents are working.</p>';
+}
+</script>

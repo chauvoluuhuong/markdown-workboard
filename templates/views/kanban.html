@@ -1,0 +1,10 @@
+<!-- Kanban: one column per state. Copy this file and change the query or the layout; keep ui.card so it still looks like the app. -->
+<div id="board"></div>
+<script>
+function onData(d) {
+  const groups = query(d.tasks, { group: 'state' });
+  board.innerHTML = `<div class="cols">${groups.map(g => `
+    <div><div class="colh">${ui.esc(g.label)}<span class="k">${g.tasks.length}</span></div>
+    <div class="col">${g.tasks.map(ui.card).join('')}</div></div>`).join('')}</div>`;
+}
+</script>

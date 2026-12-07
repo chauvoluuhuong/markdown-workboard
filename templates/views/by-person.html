@@ -1,0 +1,10 @@
+<!-- By person: one column per `by` label, open tasks only. -->
+<div id="board"></div>
+<script>
+function onData(d) {
+  const groups = query(d.tasks, { filter: ['state!=done'], group: 'by', sort: 'priority' });
+  board.innerHTML = `<div class="cols">${groups.map(g => `
+    <div><div class="colh">${ui.who(g.tasks[0])} ${ui.esc(g.key)}<span class="k">${g.tasks.length}</span></div>
+    <div class="col">${g.tasks.map(ui.card).join('')}</div></div>`).join('')}</div>`;
+}
+</script>

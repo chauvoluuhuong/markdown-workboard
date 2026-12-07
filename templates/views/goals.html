@@ -1,0 +1,14 @@
+<!-- Goals: progress per `goal` label. A goal is done when every task under it is done. -->
+<div class="panel" id="goals"></div>
+<script>
+function onData(d) {
+  const groups = query(d.tasks, { filter: ['goal!='], group: 'goal' });
+  goals.innerHTML = groups.map(g => {
+    const done = g.tasks.filter(t => t.state === 'done').length, need = g.tasks.filter(t => t.needs_you && t.state !== 'done').length;
+    return `<div class="goal"><span class="gdot"></span>
+      <div><b>${ui.esc(g.key)}</b><small>${g.tasks.length} tasks · ${need} need you</small></div>
+      <div class="goal-prog"><div class="pbar"><i style="width:${Math.round(done / g.tasks.length * 100)}%"></i></div><small>${done}/${g.tasks.length} done</small></div>
+      <div class="ids">${g.tasks.map(t => `<a href="#" data-open="${t.id}" class="idchip ${t.state}" title="${ui.esc(t.title)}">#${t.id}</a>`).join('')}</div></div>`;
+  }).join('') || '<p class="empty">No task has a goal label yet.</p>';
+}
+</script>

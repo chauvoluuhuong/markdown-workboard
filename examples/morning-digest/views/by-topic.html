@@ -1,0 +1,10 @@
+<!-- Which topics come up, and in which mornings. A digest with `topics: a, b` counts for both. -->
+<div class="panel" id="out"></div>
+<script>
+function onData(d) {
+  const groups = query(d.tasks, { filter: ['kind=digest'], group: 'topics', sort: '-date' }).sort((a, b) => b.tasks.length - a.tasks.length);
+  out.innerHTML = groups.map(g => `<div class="goal"><span class="gdot"></span><div><b>${ui.esc(g.key)}</b><small>${g.tasks.length} mornings</small></div>
+    <div class="goal-prog"><div class="pbar"><i style="width:${Math.round(g.tasks.length / d.tasks.length * 100)}%"></i></div></div>
+    <div class="ids">${g.tasks.map(t => `<a href="#" data-open="${t.id}" class="idchip ${t.state}" title="${ui.esc(t.title)}">${ui.esc((t.labels.date || '').slice(5))}</a>`).join('')}</div></div>`).join('');
+}
+</script>

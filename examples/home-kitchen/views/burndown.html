@@ -1,0 +1,14 @@
+<!-- Custom view: steps done per person. Written for the question "who is carrying the work". -->
+<div class="panel" id="out" style="padding:12px 16px"></div>
+<script>
+function onData(d) {
+  const groups = query(d.tasks, { group: 'by', filter: ['by!='] });
+  const max = Math.max(1, ...groups.map(g => g.tasks.reduce((n, t) => n + t.steps.all, 0)));
+  out.innerHTML = groups.map(g => { const all = g.tasks.reduce((n, t) => n + t.steps.all, 0), done = g.tasks.reduce((n, t) => n + t.steps.done, 0);
+    return `<div style="display:grid;grid-template-columns:90px 1fr 60px;gap:10px;align-items:center;padding:4px 0">
+      <span>${ui.who(g.tasks[0])} ${ui.esc(g.key)}</span>
+      <div class="pbar" style="height:14px;width:${Math.round(all / max * 100)}%"><i style="width:${all ? Math.round(done / all * 100) : 0}%"></i></div>
+      <small class="muted">${done}/${all}</small></div>`; }).join('')
+    + `<p class="meta">${d.tasks.length} tasks · click a task in any other view to open it</p>`;
+}
+</script>

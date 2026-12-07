@@ -1,0 +1,13 @@
+<!-- Timeline: tasks with a due date on one axis, grouped by milestone (or by goal when there is no milestone). -->
+<div class="panel tl" id="tl"></div>
+<script>
+function onData(d) {
+  const by = d.tasks.some(t => t.labels.milestone) ? 'milestone' : 'goal';
+  const groups = query(d.tasks, { filter: ['due!='], sort: 'due', group: by });
+  const all = groups.flatMap(g => g.tasks).map(t => t.due).sort();
+  const lo = new Date(all[0] || Date.now()), span = Math.max(1, (new Date(all[all.length - 1] || Date.now()) - lo) / 864e5);
+  tl.innerHTML = groups.map(g => `<div class="tlg"><div class="tlh">${ui.esc(g.key)}<small>${g.tasks.length}</small></div>
+    ${g.tasks.map(t => `<div class="tlr"><a href="#" data-open="${t.id}" class="tlc ${t.state}" style="left:${((new Date(t.due) - lo) / 864e5 / span) * 88}%" title="${t.due}">#${t.id} ${ui.esc(t.title)}</a></div>`).join('')}</div>`).join('')
+    + `<div class="tlax"><span>${all[0] || ''}</span><span>${all[all.length - 1] || ''}</span></div>`;
+}
+</script>

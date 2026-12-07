@@ -1,0 +1,8 @@
+<!-- Every morning run, newest first. -->
+<div class="panel" id="list"></div>
+<script>
+function onData(d) {
+  const runs = query(d.tasks, { filter: ['kind=digest'], sort: '-date' }).flatMap(g => g.tasks);
+  list.innerHTML = runs.map(t => ui.row(t, `${t.labels.articles} articles · ${t.labels.topics}`)).join('') || '<p class="empty">No digest yet.</p>';
+}
+</script>

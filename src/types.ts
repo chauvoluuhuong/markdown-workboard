@@ -1,0 +1,49 @@
+/** The eight states a task can be in. `state` is the only field with a fixed vocabulary. */
+export const STATES = ['planning', 'ready', 'doing', 'to_check', 'done', 'waiting', 'blocked', 'failed'] as const;
+export type State = (typeof STATES)[number];
+export const LABEL: Record<State, string> = { planning: 'Planning', ready: 'Ready', doing: 'Doing', to_check: 'To check', done: 'Done', waiting: 'Waiting', blocked: 'Blocked', failed: 'Failed' };
+export const PRIORITIES = ['high', 'normal', 'low'] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
+/** Layer 1: what the frontmatter says, plus what the library derives from it. */
+export interface Task {
+  /** Path of the file, relative to the workboard root (`tasks/04-payments.md`). */
+  file: string;
+  id: number;
+  title: string;
+  state: State;
+  /** Every frontmatter field as written, including the required ones. Free labels live here. */
+  labels: Record<string, string>;
+  // --- labels the library understands when present ---
+  by: string;
+  due: string;
+  priority: Priority;
+  /** Ids this task waits on (`after: 4, 7`). */
+  after: number[];
+  // --- derived, never written back ---
+  /** Ids from `after` whose task is not done yet. */
+  waiting_on: number[];
+  /** `after` is satisfied and the state is planning or ready. */
+  ready: boolean;
+  /** Checkboxes in the body. */
+  steps: { done: number; all: number };
+  /** Text of the first open checkbox. */
+  next: string;
+  /** `needs_you: yes`, or a guess from the state and the next step when the label is absent. */
+  needs_you: boolean;
+  /** Layer 2: the Markdown under the frontmatter. */
+  body: string;
+}
+
+export interface Query {
+  /** `key=a,b` keeps tasks whose value is a or b; `key!=a` drops them. Several filters must all hold. */
+  filter?: string[];
+  /** A field name; `-field` sorts descending. `priority` and `order` sort by rank/number. */
+  sort?: string;
+  /** Group by a field. A comma-separated value puts the task in several groups. */
+  group?: string;
+  /** Order of the groups; unknown groups follow, in the order met. */
+  order?: string[];
+}
+
+export interface Group { key: string; label: string; tasks: Task[] }

@@ -1,0 +1,10 @@
+<!-- Next up: what to do next, in order. Priority first, then what is not waiting on anything, then due date. -->
+<div class="panel" id="list"></div>
+<script>
+function onData(d) {
+  const open = query(d.tasks, { filter: ['state!=done'], sort: 'due' }).flatMap(g => g.tasks);
+  const rank = t => ({ high: 0, normal: 1, low: 2 })[t.priority] * 2 + (t.waiting_on.length ? 1 : 0);
+  open.sort((a, b) => rank(a) - rank(b));
+  list.innerHTML = open.map(t => ui.row(t, t.waiting_on.length ? `after ${t.waiting_on.map(i => '#' + i).join(', ')}` : t.next || '')).join('') || '<p class="empty">Nothing open.</p>';
+}
+</script>

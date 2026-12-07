@@ -1,0 +1,41 @@
+{
+  "name": "@chauvoluuhuong/markdown-workboard",
+  "version": "0.1.0",
+  "description": "A Markdown workboard for humans and agents: every task is a Markdown file, the files are the source of truth, and views are computed from them.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": "github:chauvoluuhuong/markdown-workboard",
+  "bin": {
+    "markdown-workboard": "dist/cli.js",
+    "workboard": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "templates",
+    "SPEC.md",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-runtime.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3"
+  }
+}
