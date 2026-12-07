@@ -9,14 +9,20 @@ export function parseFrontmatter(src: string): { head: Record<string, string>; b
   const head: Record<string, string> = {};
   for (const line of m[1].split(/\r?\n/)) {
     const kv = /^([A-Za-z_][\w-]*)\s*:\s*(.*)$/.exec(line);
-    if (kv) head[kv[1]] = kv[2].trim().replace(/^(["'])(.*)\1$/, '$2');
+    if (kv) head[kv[1]] = unquote(kv[2].trim());
   }
   return { head, body: m[2] };
 }
 
-/** Write a frontmatter block back. Keeps the key order given. */
+/** `"…"` is a JSON string (escapes allowed), `'…'` is taken as written. */
+function unquote(v: string): string {
+  if (/^".*"$/.test(v)) { try { return JSON.parse(v); } catch { return v.slice(1, -1); } }
+  return /^'.*'$/.test(v) ? v.slice(1, -1) : v;
+}
+
+/** Write a frontmatter block back. Keeps the key order given; quotes a value only when it would not read back as written. */
 export function serializeFrontmatter(head: Record<string, string>, body: string): string {
-  const lines = Object.entries(head).map(([k, v]) => `${k}: ${/^\s|\s$|^["']|: /.test(v) ? JSON.stringify(v) : v}`);
+  const lines = Object.entries(head).map(([k, v]) => (v === '' ? `${k}:` : `${k}: ${/^\s|\s$|^["']|\n|\r/.test(v) ? JSON.stringify(v) : v}`));
   return `---\n${lines.join('\n')}\n---\n${body}`;
 }
 
@@ -25,9 +31,9 @@ const ids = (s: string) => s.split(',').map(x => Number(x.trim())).filter(n => N
 /** Turn one file into a Task. Derived fields that depend on other tasks (`waiting_on`, `ready`) are filled by `resolve`. */
 export function parseTask(file: string, src: string): Task {
   const { head, body } = parseFrontmatter(src);
-  const all = (body.match(/^\s*[-*] \[[ xX]\]/gm) || []).length;
-  const done = (body.match(/^\s*[-*] \[[xX]\]/gm) || []).length;
-  const next = ((body.match(/^\s*[-*] \[ \]\s+(.+)$/m) || [])[1] || '').trim();
+  const all = (body.match(/^[ \t]*[-*] \[[ xX]\]/gm) || []).length;
+  const done = (body.match(/^[ \t]*[-*] \[[xX]\]/gm) || []).length;
+  const next = ((body.match(/^[ \t]*[-*] \[ \][ \t]+(\S.*)$/m) || [])[1] || '').trim();
   const state = (STATES as readonly string[]).includes(head.state) ? (head.state as State) : 'planning';
   const needs_you = head.needs_you !== undefined
     ? !/^(no|false|0)$/i.test(head.needs_you)
@@ -81,7 +87,8 @@ export function check(tasks: Task[]): string[] {
     if (t.labels.state && !(STATES as readonly string[]).includes(t.labels.state)) out.push(`${t.file}: unknown state "${t.labels.state}" (one of ${STATES.join(', ')})`);
     if (t.labels.priority && t.priority !== t.labels.priority) out.push(`${t.file}: unknown priority "${t.labels.priority}"`);
     if (t.labels.due && !/^\d{4}-\d{2}-\d{2}$/.test(t.labels.due)) out.push(`${t.file}: due should be YYYY-MM-DD`);
-    for (const id of t.after) if (!seen.has(id) && !tasks.some(o => o.id === id)) out.push(`${t.file}: after ${id} names no task`);
+    for (const id of t.after) if (!tasks.some(o => o.id === id)) out.push(`${t.file}: after ${id} names no task`);
+    if (t.after.includes(t.id)) out.push(`${t.file}: waits on itself`);
   }
   return out;
 }

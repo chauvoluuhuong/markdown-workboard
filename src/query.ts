@@ -21,7 +21,7 @@ export function val(t: Task, k: string): string {
 
 /** `key=a,b` / `key!=a`; a filter that does not parse is ignored. */
 export function matches(t: Task, filter: string): boolean {
-  const m = /^(\w+)\s*(!=|=)\s*(.*)$/.exec(filter.trim());
+  const m = /^([\w-]+)\s*(!=|=)\s*(.*)$/.exec(filter.trim());
   if (!m) return true;
   const wanted = m[3].split(',').map(s => s.trim());
   const mine = val(t, m[1]).split(',').map(s => s.trim());
@@ -37,13 +37,17 @@ function sortKey(t: Task, k: string): number | string {
   return val(t, k);
 }
 
-/** Filter, sort and group. Always returns at least one group (key '' when `group` is unset). */
+/**
+ * Filter, sort and group. Without `group` there is one group with key ''. Grouping by `state` returns the five main
+ * columns even when empty, then waiting/blocked/failed when they have tasks. A task without the group field goes in '—'.
+ */
 export function query(tasks: Task[], q: Query = {}): Group[] {
   let list = tasks.filter(t => (q.filter || []).every(f => matches(t, f)));
   if (q.sort) {
     const desc = q.sort.startsWith('-'), k = q.sort.replace(/^-/, '');
     list = [...list].sort((a, b) => {
       const x = sortKey(a, k), y = sortKey(b, k);
+      if (x === '' || y === '') return x === y ? 0 : x === '' ? 1 : -1; // a task without the field goes last, either direction
       const r = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
       return desc ? -r : r;
     });

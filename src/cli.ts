@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseQuery, query, val } from './query.js';
 import { check, load } from './task.js';
-import { create, set } from './write.js';
+import { create, LOG_HEAD, set } from './write.js';
 
 const TEMPLATES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates');
 const args = process.argv.slice(2);
@@ -39,7 +39,7 @@ function main(): number {
       const made: string[] = [];
       for (const v of wanted) if (templates().includes(v)) { if (copy(path.join(TEMPLATES, 'views', `${v}.html`), path.join(dir, 'views', `${v}.html`))) made.push(`views/${v}.html`); }
       for (const f of ['AGENTS.md', 'VIEWS.md', 'portal.md']) if (copy(path.join(TEMPLATES, f), path.join(dir, f))) made.push(f);
-      if (!fs.existsSync(path.join(dir, 'log.md'))) { fs.writeFileSync(path.join(dir, 'log.md'), '# Log\n\nNewest first. One line per change, written by whoever made it.\n\n'); made.push('log.md'); }
+      if (!fs.existsSync(path.join(dir, 'log.md'))) { fs.writeFileSync(path.join(dir, 'log.md'), LOG_HEAD); made.push('log.md'); }
       console.log(`workboard ready in ${dir}\n  ${made.join('\n  ') || '(everything was already there)'}\n\nNext: workboard new "First task" by=You  ·  workboard serve`);
       return 0;
     }

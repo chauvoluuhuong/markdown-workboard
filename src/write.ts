@@ -1,19 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseFrontmatter, serializeFrontmatter } from './task.js';
-import { load } from './task.js';
+import { load, parseFrontmatter, serializeFrontmatter } from './task.js';
 
+export const LOG_HEAD = '# Log\n\nNewest first. One line per change, written by whoever made it.\n\n';
 const stamp = () => { const d = new Date(), p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 
 /** Append one line to `log.md`. The log is a courtesy for readers, not truth: it can be lost without harm. */
 export function log(root: string, who: string, text: string): void {
   const f = path.join(root, 'log.md');
-  const head = fs.existsSync(f) ? '' : '# Log\n\nNewest first. One line per change, written by whoever made it.\n\n';
-  const cur = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
-  const line = `- ${stamp()} · ${who} · ${text}\n`;
-  // newest first: insert after the header block
-  const i = cur.indexOf('\n- ');
-  fs.writeFileSync(f, head + (i === -1 ? cur.replace(/\s*$/, '\n\n') + line : cur.slice(0, i + 1) + line + cur.slice(i + 1)));
+  const line = `- ${stamp()} · ${who} · ${text.replace(/\s*\n\s*/g, ' ')}\n`;
+  if (!fs.existsSync(f)) return fs.writeFileSync(f, LOG_HEAD + line);
+  const cur = fs.readFileSync(f, 'utf8');
+  // newest first: insert before the first entry, or after the header when there is none
+  const i = cur.startsWith('- ') ? 0 : cur.indexOf('\n- ') + 1;
+  fs.writeFileSync(f, i > 0 || cur.startsWith('- ') ? cur.slice(0, i) + line + cur.slice(i) : cur.replace(/\s*$/, '\n\n') + line);
 }
 
 /** Change frontmatter fields of one task file in place. The body is untouched. Returns what changed. */
