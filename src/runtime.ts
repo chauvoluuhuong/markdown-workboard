@@ -1,17 +1,10 @@
 // Runs inside a view's sandboxed iframe (served as /workboard/runtime.js). No imports: scripts/build-runtime.mjs
 // concatenates dist/query.js (export keywords stripped) and this file into one classic script.
 // Globals a view gets: query, val, matches, parseQuery, STATES, LABEL, ui, host, and onData(data) is called by the host.
-import type { Task } from './types.js';
+import type { Task, WorkboardData } from './types.js';
 
 declare const query: unknown; // provided by query.js in the same script
 declare function onData(data: WorkboardData): void;
-
-export interface WorkboardData {
-  title: string;
-  tasks: Task[];
-  log: string[];
-  goals: string[];
-}
 
 const STATES = ['planning', 'ready', 'doing', 'to_check', 'done', 'waiting', 'blocked', 'failed'];
 const LABEL: Record<string, string> = { planning: 'Planning', ready: 'Ready', doing: 'Doing', to_check: 'To check', done: 'Done', waiting: 'Waiting', blocked: 'Blocked', failed: 'Failed' };
@@ -46,13 +39,21 @@ addEventListener('click', e => {
   const a = (e.target as HTMLElement).closest('[data-open]') as HTMLElement | null;
   if (a) { e.preventDefault(); host.open(a.dataset.open!); }
 });
-// Tell the host how tall the content is.
-const size = () => parent.postMessage({ t: 'size', h: document.documentElement.scrollHeight }, '*');
-new ResizeObserver(size).observe(document.documentElement);
-// Data arrives inline (window.__DATA__) or by message; call onData once the view's own script is in place.
+// Tell the host how tall the content is (the body, not the frame, so a frame can also shrink). The host may ask again
+// with {t:'size?'} in case it was not listening yet when the first message went out.
+const size = () => parent.postMessage({ t: 'size', h: Math.ceil(document.body ? document.body.getBoundingClientRect().height : 0) }, '*');
+// Data arrives inline (window.__DATA__) or by message {t:'data', data}; onData runs once the view's own script is in place.
+const run = (d: WorkboardData | undefined) => {
+  if (!d || typeof onData !== 'function') return;
+  try { onData(d); } catch (err) { document.body.insertAdjacentHTML('beforeend', `<p class="empty" style="color:var(--bad)">View error: ${esc((err as Error).message)}</p>`); throw err; }
+  size();
+};
 addEventListener('DOMContentLoaded', () => {
-  const d = (window as unknown as { __DATA__?: WorkboardData }).__DATA__;
-  if (d && typeof onData === 'function') { onData(d); size(); }
+  new ResizeObserver(size).observe(document.body);
+  run((window as unknown as { __DATA__?: WorkboardData }).__DATA__);
 });
-addEventListener('message', e => { if (e.data && e.data.t === 'data' && typeof onData === 'function') { onData(e.data.data); size(); } });
+addEventListener('message', e => {
+  if (e.data && e.data.t === 'data') run(e.data.data);
+  else if (e.data && e.data.t === 'size?') size();
+});
 void query; void STATES; void ui; void host;

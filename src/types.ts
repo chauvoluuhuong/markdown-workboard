@@ -47,3 +47,14 @@ export interface Query {
 }
 
 export interface Group { key: string; label: string; tasks: Task[] }
+
+/** What a view's `onData(data)` receives. */
+export interface WorkboardData {
+  /** The first `# heading` of portal.md, or the folder name. */
+  title: string;
+  tasks: Task[];
+  /** Lines of log.md without the leading `- `, newest first. */
+  log: string[];
+  /** Distinct `goal` labels, in the order met. */
+  goals: string[];
+}

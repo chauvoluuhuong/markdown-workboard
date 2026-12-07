@@ -60,10 +60,11 @@ export function query(tasks: Task[], q: Query = {}): Group[] {
   return keys.map(key => ({ key, label: q.group === 'state' ? STATE_LABEL[key] || key : key, tasks: by.get(key) || [] }));
 }
 
-/** Parse the one-line form used in `{{count …}}` and on the CLI: `state=doing by=Scout sort:-due group:goal`. */
+/** Parse the one-line form used in `{{count …}}` and on the CLI: `state=doing by=Scout goal="Launch the course" sort:-due group:goal`. */
 export function parseQuery(s: string): Query {
   const q: Query = { filter: [] };
-  for (const w of s.trim().split(/\s+/).filter(Boolean)) {
+  // a value with spaces is quoted: goal="Launch the course"
+  for (const w of (s.match(/(?:[^\s"]+|"[^"]*")+/g) || []).map(x => x.replace(/"/g, ''))) {
     const kv = /^(sort|group|order):(.*)$/.exec(w);
     if (!kv) q.filter!.push(w);
     else if (kv[1] === 'order') q.order = kv[2].split(',').map(x => x.trim()).filter(Boolean);

@@ -13,7 +13,7 @@ const rest: string[] = [];
 for (let i = 0; i < args.length; i++) { const m = /^--([\w-]+)(?:=(.*))?$/.exec(args[i]); if (m) flags[m[1]] = m[2] ?? (args[i + 1] && !args[i + 1].startsWith('--') ? args[++i] : 'true'); else rest.push(args[i]); }
 const ROOT = path.resolve(flags.root || process.env.WORKBOARD_ROOT || '.');
 const WHO = flags.who || process.env.WORKBOARD_WHO || 'agent';
-const [cmd, ...a] = rest;
+const [cmd, ...a] = flags.help || flags.h ? ['help'] : rest;
 const kv = (xs: string[]) => Object.fromEntries(xs.filter(x => x.includes('=')).map(x => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; })) as Record<string, string>;
 const copy = (from: string, to: string, force = false) => { if (force || !fs.existsSync(to)) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); return true; } return false; };
 const templates = () => fs.readdirSync(path.join(TEMPLATES, 'views')).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5));
