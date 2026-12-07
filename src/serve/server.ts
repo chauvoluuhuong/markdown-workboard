@@ -21,6 +21,8 @@ export function startServer(opts: ServeOptions): http.Server {
   const views = () => (fs.existsSync(viewsDir) ? fs.readdirSync(viewsDir).filter(f => f.endsWith('.html') && !f.startsWith('.')).map(f => f.slice(0, -5)).sort() : []);
   const pages = () => (fs.existsSync(path.join(ROOT, 'docs')) ? fs.readdirSync(path.join(ROOT, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`) : []);
   const data = () => snapshot(ROOT);
+  // shown in the header: the board's path from where the viewer was started, not the absolute path
+  const where = path.relative(process.cwd(), ROOT) || '.';
   const title = () => (read('portal.md').match(/^#\s+(.+)$/m) || [])[1] || path.basename(ROOT);
   const who = (t: Task) => (t.by ? `<span class="pix ${/claude/i.test(t.by) ? 'claude' : /codex|gpt/i.test(t.by) ? 'codex' : 'you'}">${esc(t.by[0])}</span>` : '');
 
@@ -46,7 +48,7 @@ export function startServer(opts: ServeOptions): http.Server {
     const frontHtml = md(fill(front, null, tasks)).replace(/<p>\u0000(\d+)\u0000<\/p>|\u0000(\d+)\u0000/g, (_, a, b) => embeds[+(a ?? b)]);
     const goals = d.goals;
     const sections: [string, string][] = [
-      ['home', `<div class="hdr"><div><h1 class="t">${esc(title())}</h1><div class="muted sub">${working} working · ${tasks.length} tasks · ${done} done</div></div><span class="sp"></span><span class="meta">${esc(ROOT)}</span></div>
+      ['home', `<div class="hdr"><div><h1 class="t">${esc(title())}</h1><div class="muted sub">${working} working · ${tasks.length} tasks · ${done} done</div></div><span class="sp"></span><span class="meta">${esc(where)}</span></div>
         <div class="tiles">${tile(views().includes('needs-you') ? '#view-needs-you' : '#home', 'Needs you', needs.length, needs.length ? esc(needs[0].title) : '<span class="muted">nothing waits for you</span>', needs.length ? 'warn' : 'ok')}${tile(views().includes('goals') ? '#view-goals' : '#home', 'Goals', `${goals.filter(g => tasks.filter(t => t.labels.goal === g).every(t => t.state === 'done')).length}/${goals.length}`, goals.map(esc).join(' · ') || '<span class="muted">no goal label yet</span>', '')}${tile('#page-log.md', 'Log', d.log.length, esc(d.log[0] || ''), '')}</div>
         <div class="doc">${frontHtml}</div>`],
       ...views().map(v => [`view-${v}`, `<h1 class="t">${esc(v)}</h1><p class="meta">views/${esc(v)}.html</p>${frame(v, d)}`] as [string, string]),
