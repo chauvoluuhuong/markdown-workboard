@@ -31,8 +31,9 @@ const ids = (s: string) => s.split(',').map(x => Number(x.trim())).filter(n => N
 /** Turn one file into a Task. Derived fields that depend on other tasks (`waiting_on`, `ready`) are filled by `resolve`. */
 export function parseTask(file: string, src: string): Task {
   const { head, body } = parseFrontmatter(src);
-  const all = (body.match(/^[ \t]*[-*] \[[ xX]\]/gm) || []).length;
-  const done = (body.match(/^[ \t]*[-*] \[[xX]\]/gm) || []).length;
+  // a step is a checkbox with text; an empty `- [ ]` is a placeholder
+  const all = (body.match(/^[ \t]*[-*] \[[ xX]\][ \t]+\S/gm) || []).length;
+  const done = (body.match(/^[ \t]*[-*] \[[xX]\][ \t]+\S/gm) || []).length;
   const next = ((body.match(/^[ \t]*[-*] \[ \][ \t]+(\S.*)$/m) || [])[1] || '').trim();
   const state = (STATES as readonly string[]).includes(head.state) ? (head.state as State) : 'planning';
   const needs_you = head.needs_you !== undefined

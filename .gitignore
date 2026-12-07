@@ -4,6 +4,7 @@ dist/
 .DS_Store
 # agent files stay local
 CLAUDE.md
+/AGENTS.md
 .claude/
 .cursor/
 workspace

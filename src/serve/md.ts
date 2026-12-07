@@ -1,4 +1,4 @@
-// A small Markdown renderer for the reference viewer: headings, lists, checkboxes, quotes, tables, inline marks,
+// A small Markdown renderer for the reference viewer: headings, lists, checkboxes, quotes, tables, code blocks, inline marks,
 // plus two workboard marks: [[state]] pills and [[progress a/b]] bars. No raw HTML goes through.
 import { LABEL } from '../types.js';
 
@@ -17,7 +17,7 @@ export function inline(s: string): string {
 }
 
 export function md(src: string): string {
-  const out: string[] = []; let list: string | null = null, para: string[] = [], quote: string[] = [], table: string[][] = [];
+  const out: string[] = []; let list: string | null = null, para: string[] = [], quote: string[] = [], table: string[][] = [], code: string[] | null = null;
   const flush = () => {
     if (para.length) out.push(`<p>${para.map(inline).join('<br>')}</p>`); para = [];
     if (list) out.push(`</${list}>`); list = null;
@@ -25,6 +25,9 @@ export function md(src: string): string {
     if (table.length) { const [h, ...rows] = table.filter(r => !r.every(c => /^:?-+:?$/.test(c))); out.push(`<table><thead><tr>${h.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`); table = []; }
   };
   for (const raw of src.replace(/\r/g, '').split('\n')) {
+    // fenced code: everything up to the closing fence, as written
+    if (code) { if (/^\s*```/.test(raw)) { out.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`); code = null; } else code.push(raw); continue; }
+    if (/^\s*```/.test(raw)) { flush(); code = []; continue; }
     const l = raw.trimEnd();
     if (!l.trim()) { flush(); continue; }
     if (/^>\s?/.test(l)) { if (para.length || list || table.length) flush(); quote.push(l.replace(/^>\s?/, '')); continue; }
@@ -45,5 +48,6 @@ export function md(src: string): string {
     para.push(l);
   }
   flush();
+  if (code) out.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`);
   return out.join('\n');
 }

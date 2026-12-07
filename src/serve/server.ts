@@ -17,7 +17,8 @@ export function startServer(opts: ServeOptions): http.Server {
   const ROOT = path.resolve(opts.root);
   const read = (f: string) => (fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : '');
   const viewsDir = path.join(ROOT, 'views');
-  const views = () => (fs.existsSync(viewsDir) ? fs.readdirSync(viewsDir).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5)).sort() : []);
+  // a dot file (.name.prev.html, a host's one-step backup) is not a view
+  const views = () => (fs.existsSync(viewsDir) ? fs.readdirSync(viewsDir).filter(f => f.endsWith('.html') && !f.startsWith('.')).map(f => f.slice(0, -5)).sort() : []);
   const pages = () => (fs.existsSync(path.join(ROOT, 'docs')) ? fs.readdirSync(path.join(ROOT, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`) : []);
   const data = () => snapshot(ROOT);
   const title = () => (read('portal.md').match(/^#\s+(.+)$/m) || [])[1] || path.basename(ROOT);

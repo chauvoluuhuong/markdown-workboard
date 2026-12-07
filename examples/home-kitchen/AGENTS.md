@@ -1,46 +1,54 @@
 # Working on this workboard
 
-This folder is a Markdown workboard. **The task files are the source of truth.** Everything else (views, this portal, the log, any count) is computed from them and can be rebuilt.
-
-## The one rule
-
-One task = one file in `tasks/`. Edit only the task you work on. Never write a number, a list of tasks or a status into a document by hand when it can be computed: use a label on the task and let a view show it.
+This folder is a Markdown workboard: each task is a Markdown file that carries its own state. **The task files in `tasks/` are the source of truth.** Everything else (views, `portal.md`, `log.md`, any count) is computed from them and can be rebuilt. The full format: [SPEC.md](https://github.com/chauvoluuhuong/markdown-workboard/blob/main/SPEC.md).
 
 ## A task file
 
-```
+```markdown
 ---
 id: 4
 title: Take payments
-state: doing            planning | ready | doing | to_check | done | waiting | blocked | failed
-by: Codex               who works on it
+state: doing
+by: Codex
 due: 2026-12-20
-goal: Launch the course labels are free: goal, milestone, priority (high|normal|low), after (ids), order, kind, topics…
-after: 2, 3             this task waits for #2 and #3
-needs_you: no           say yes when a human must act; absent = guessed from state and the next step
+goal: Launch the course
+after: 2, 3
 ---
 **Done when:** a stranger pays by card and by transfer and gets access within a minute.
 
 ## Steps
 - [x] Card checkout
-- [ ] Bank transfer webhook — needs you: the SePay key
+- [ ] Bank transfer webhook — needs you: the API key
 ```
 
-The frontmatter is layer 1: what code reads. The body is layer 2: the document, for humans and agents. Checkboxes count as steps; the first open one is "next". `{{field}}` in the body shows a frontmatter value; `{{task 4}}` links another task; `{{count state=doing}}` counts.
+- The frontmatter is what code reads: one `key: value` per line. `id`, `title`, `state` are required.
+- `state` is one of: `planning`, `ready`, `doing`, `to_check` (a human checks), `done`, `waiting` (on something outside), `blocked` (a problem to solve), `failed` (tried, did not work).
+- Labels with a meaning: `by` (who), `due` (YYYY-MM-DD), `priority` (high, normal, low), `after` (ids this task waits on), `needs_you` (yes when a human must act), `goal`, `milestone`, `order`, `kind`, `date`, `topics` (comma list). Any other key is a free label.
+- The body is the document. Checkboxes are steps; the first open one is "next".
+- In the body, `{{field}}` shows a value of this task, `{{task 4}}` links task 4 with its state, `{{task 4.state}}` shows one field, `{{count state=doing}}` counts.
 
 ## How to work
 
-- Start: set `state: doing`, `by: <you>`; write "Done when" if it is missing.
-- Work: tick steps, keep notes and links in the body. Put files you produce next to the task (`raw/`, `docs/`) and link them.
-- Need a human: set `needs_you: yes` and say what you need in the next open step.
-- Finish: set `state: to_check` (a human checks) or `done` when told no check is needed. Never mark done on your own if the task says a human reviews.
-- Log one line in `log.md` per change (`workboard set` does it for you).
-- New work: `workboard new "<title>" by=<you> goal=<goal>` or copy a task file; never reuse an id.
+1. Edit only the task you work on.
+2. Start: set `state: doing` and `by: <you>`; write "Done when" if it is missing.
+3. Work: tick steps, keep notes and links in the body. Put files you produce in `raw/` or `docs/` and link them.
+4. Need a human: set `needs_you: yes` and say what you need in the next open step.
+5. Finish: `state: to_check` when a human reviews, `done` only when told no review is needed. Could not do it: `failed` and the reason in the body.
+6. Never type a number, a list of tasks or a status into a document when it can be computed: add a label and let a view or a placeholder show it.
+7. New work: a new file with the next free id. Never reuse an id.
+8. One line in `log.md` per change. The commands below write it for you.
 
 ## Commands
 
-`workboard list`, `workboard set <id> state=done`, `workboard new "<title>" key=value`, `workboard check`. If the command is not installed, edit the files: it is the same thing.
+```
+workboard list [state!=done] [sort:priority] [group:goal]
+workboard new "<title>" by=<you> goal=<goal>
+workboard set <id> state=to_check [key=-]     # - removes a field
+workboard check                               # duplicate ids, unknown states, dangling after
+```
+
+Without the command, edit the files by hand: it is the same thing.
 
 ## Views
 
-Views live in `views/*.html`; read `VIEWS.md` before writing one. A human may ask for a view in plain words: write the file, open it, and let them check it.
+Views are HTML files in `views/`. Read `VIEWS.md` before writing one. When a human asks a question in plain words ("what waits on me?"), write a view that answers it, then let them check it.

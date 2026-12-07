@@ -1,7 +1,7 @@
 {
   "name": "@chauvoluuhuong/markdown-workboard",
   "version": "0.1.0",
-  "description": "A Markdown workboard for humans and agents: every task is a Markdown file, the files are the source of truth, and views are computed from them.",
+  "description": "Tasks are Markdown files; views are computed from them. A workboard for humans and agents.",
   "license": "Apache-2.0",
   "type": "module",
   "repository": "github:chauvoluuhuong/markdown-workboard",
@@ -22,6 +22,7 @@
     "templates",
     "SPEC.md",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "NOTICE"
   ],
@@ -37,5 +38,15 @@
   "devDependencies": {
     "@types/node": "^22.20.7",
     "typescript": "^5.9.3"
-  }
+  },
+  "keywords": [
+    "markdown",
+    "tasks",
+    "kanban",
+    "agents",
+    "workboard",
+    "frontmatter"
+  ],
+  "homepage": "https://github.com/chauvoluuhuong/markdown-workboard#readme",
+  "bugs": "https://github.com/chauvoluuhuong/markdown-workboard/issues"
 }

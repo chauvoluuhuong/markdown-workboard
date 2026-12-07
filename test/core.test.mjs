@@ -61,9 +61,9 @@ test('parseTask: steps count checkboxes, next is the first open one without its 
   assert.equal(t.next, 'Bank webhook');
 });
 
-test('parseTask: an empty checkbox does not make next read the following line', () => {
-  const t = task({ id: '1', title: 'x', state: 'doing' }, '- [ ] \n- [ ] Real step\n');
-  assert.deepEqual(t.steps, { done: 0, all: 2 });
+test('parseTask: an empty checkbox is a placeholder: not a step, and next does not read the following line', () => {
+  const t = task({ id: '1', title: 'x', state: 'doing' }, '- [ ] \n- [ ] Real step\n- [x]\n');
+  assert.deepEqual(t.steps, { done: 0, all: 1 });
   assert.equal(t.next, 'Real step');
 });
 
