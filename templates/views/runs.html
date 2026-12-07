@@ -1,14 +1,39 @@
-<!-- Runs: for a teammate that does the same job on a schedule. One task per run (label kind=run or kind=digest); bars show a number label per run. -->
-<div class="panel" id="chart" style="padding:12px 16px"></div>
+<!-- Runs: for a teammate that does the same job on a schedule. One task per run (label kind=run or kind=digest, `date: YYYY-MM-DD …`).
+     A thin strip: one bar a day for the last 14 days, green done, red failed, pulsing while a run is doing, short and grey on a day
+     without one. A host that knows the schedule may pass data.schedule ({ next, next_text }): the strip's right end then names the next run. -->
+<style>
+.strip{display:flex;gap:3px;align-items:flex-end;height:20px}
+.strip a{flex:1 1 0;min-width:0;height:100%;border-radius:2px;background:var(--ok);opacity:.85}
+.strip a.failed{background:var(--bad)}
+.strip a.doing{background:var(--accent);animation:runp 1.4s ease-in-out infinite}
+.strip a.other{background:var(--warn)}
+.strip a.none{background:var(--line);height:30%;pointer-events:none}
+@keyframes runp{50%{opacity:.35}}
+.strip-x{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--faint);margin:3px 0 0}
+</style>
+<div id="strip"></div>
 <script>
+const DAYS = 14;
+const ymd = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+// a day's bar is the run that matters most that day: one going, then a failure, then anything not done, then done
+const RANK = { doing: 0, failed: 1, done: 3 };
 function onData(d) {
   const runs = query(d.tasks, { filter: ['kind=run,digest'], sort: 'date' }).flatMap(g => g.tasks);
-  const num = t => Number(t.labels.articles || t.labels.items || t.labels.count || t.steps.all) || 0;
-  const max = Math.max(1, ...runs.map(num));
-  chart.innerHTML = runs.length ? `<div style="display:flex;align-items:flex-end;gap:6px;height:120px">${runs.map(t =>
-    `<a href="#" data-open="${t.id}" title="${ui.esc(t.title)}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%">
-      <div style="background:${t.state === 'done' ? 'var(--ok-soft)' : 'var(--warn-soft)'};border:1px solid ${t.state === 'done' ? 'var(--ok)' : 'var(--warn)'};border-radius:6px 6px 0 0;height:${Math.round(num(t) / max * 100)}%"></div>
-      <small class="muted" style="text-align:center;font-size:10px">${ui.esc((t.labels.date || t.due).slice(5))}<br>${num(t)}</small></a>`).join('')}</div>
-    <p class="meta">${runs.length} runs · ${runs.filter(t => t.state !== 'done').length} not done</p>` : '<p class="empty">No run yet.</p>';
+  const day = t => String(t.labels.date || t.due || '').slice(0, 10);
+  const days = [];
+  for (let i = DAYS - 1; i >= 0; i--) { const x = new Date(); x.setDate(x.getDate() - i); days.push(ymd(x)); }
+  // a run still doing is today's bar, whatever its date says
+  const of = k => runs.filter(t => (t.state === 'doing' ? days[DAYS - 1] : day(t)) === k).sort((a, b) => (RANK[a.state] ?? 2) - (RANK[b.state] ?? 2))[0];
+  const bar = k => {
+    const t = of(k);
+    if (!t) return `<a class="none" title="${k} · no run"></a>`;
+    const cls = ['done', 'doing', 'failed'].includes(t.state) ? t.state : 'other';
+    return `<a href="#" class="${cls}" data-open="${t.id}" title="${ui.esc(`${k} · ${t.title} · ${LABEL[t.state] || t.state}`)}"></a>`;
+  };
+  const s = d.schedule;
+  const next = s && s.next ? ` · next ${ui.esc(s.next_text || s.next)}` : '';
+  document.getElementById('strip').innerHTML = runs.length || next
+    ? `<div class="strip">${days.map(bar).join('')}</div><div class="strip-x"><span>${days[0].slice(5)}</span><span>today${next}</span></div>`
+    : '<p class="empty">No run yet.</p>';
 }
 </script>

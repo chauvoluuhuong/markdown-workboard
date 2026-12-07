@@ -59,4 +59,20 @@ export interface WorkboardData {
   log: string[];
   /** Distinct `goal` labels, in the order met. */
   goals: string[];
+  /** Set by a host that runs the board on a schedule (a teammate's), absent otherwise. */
+  schedule?: Schedule;
+}
+
+/** A board's schedules as its host knows them (the `runs` template draws `next`). Times are ISO strings. */
+export interface Schedule {
+  /** schedules switched on, and all of them */
+  on: number;
+  total: number;
+  /** the next run's time, and how the host says it ("tomorrow 08:30") */
+  next?: string;
+  next_text?: string;
+  /** the newest run: when, and whether it ran, ran late or failed */
+  last?: { at: string; result: 'ran' | 'ran late' | 'failed'; text?: string };
+  /** the whole line, as the host's `{{schedule}}` writes it; "" without schedules */
+  text: string;
 }

@@ -4,7 +4,10 @@
   "description": "Tasks are Markdown files; views are computed from them. A workboard for humans and agents.",
   "license": "Apache-2.0",
   "type": "module",
-  "repository": "github:chauvoluuhuong/markdown-workboard",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chauvoluuhuong/markdown-workboard.git"
+  },
   "bin": {
     "markdown-workboard": "dist/cli.js",
     "workboard": "dist/cli.js"
@@ -48,5 +51,8 @@
     "frontmatter"
   ],
   "homepage": "https://github.com/chauvoluuhuong/markdown-workboard#readme",
-  "bugs": "https://github.com/chauvoluuhuong/markdown-workboard/issues"
+  "bugs": "https://github.com/chauvoluuhuong/markdown-workboard/issues",
+  "publishConfig": {
+    "access": "public"
+  }
 }

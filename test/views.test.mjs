@@ -93,3 +93,22 @@ test('runtime: ui helpers escape text', () => {
   assert.match(card, /&lt;img/);
   assert.equal(ctx.ui.esc('<&">'), '&lt;&amp;&quot;&gt;');
 });
+
+test('runs: a thin strip of 14 days; a run that is doing is a bar in progress, never an empty frame', () => {
+  const file = path.join(repo, 'templates', 'views', 'runs.html');
+  const today = new Date();
+  const ymd = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  const ago = n => { const x = new Date(today); x.setDate(x.getDate() - n); return ymd(x); };
+  const task = (id, state, date) => ({ id, file: `tasks/${id}.md`, title: `Run ${id}`, state, by: 'Linh', due: '', priority: '', after: [], waiting_on: [], needs_you: false, labels: { kind: 'run', date: `${date} 09:00` }, steps: { all: 0, done: 0 }, next: '', body: '' });
+  const only = { title: 'Linh', log: [], goals: [], tasks: [task(1, 'doing', ago(0))] };
+  const a = runView(file, only).elements.strip.innerHTML;
+  assert.equal((a.match(/<a /g) || []).length, 14, 'a bar a day');
+  assert.match(a, /class="doing" data-open="1"/);
+  const mixed = { title: 'Linh', log: [], goals: [], tasks: [task(1, 'done', ago(3)), task(2, 'failed', ago(1)), task(3, 'doing', ago(2))], schedule: { on: 1, total: 1, next: '2030-01-01T08:30', next_text: 'tomorrow 08:30', text: '' } };
+  const b = runView(file, mixed).elements.strip.innerHTML;
+  assert.match(b, /class="done" data-open="1"/);
+  assert.match(b, /class="failed" data-open="2"/);
+  assert.match(b, /class="doing" data-open="3"/, 'a run still doing is today');
+  assert.match(b, /today · next tomorrow 08:30/);
+  assert.equal(runView(file, { title: 'x', log: [], goals: [], tasks: [] }).elements.strip.innerHTML, '<p class="empty">No run yet.</p>');
+});

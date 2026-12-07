@@ -172,7 +172,8 @@ After `DOMContentLoaded` the runtime calls the view's global `onData(data)`, and
 **Data.**
 
 ```ts
-interface WorkboardData { title: string; tasks: Task[]; log: string[]; goals: string[] }
+interface WorkboardData { title: string; tasks: Task[]; log: string[]; goals: string[]; schedule?: Schedule }
+// schedule: set by a host that runs the board on a schedule: { on, total, next?, next_text?, last?: { at, result, text? }, text }
 interface Task {
   file: string; id: number; title: string; state: State;
   labels: Record<string, string>;            // the frontmatter as written
