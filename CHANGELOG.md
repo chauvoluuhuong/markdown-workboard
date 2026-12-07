@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `init(root, {views, portal})` exported (the CLI uses it); `writeView` keeps one `.prev` backup; `listViews`, `viewTemplates`, `templatesDir`.
+- `create` claims its id with an exclusive file, so two writers at once never get the same id.
+- `viewDocument(html, data, {css})`: a host's CSS after the theme.
+
 ## 0.1.0 — 2026-12-07
 
 First version.

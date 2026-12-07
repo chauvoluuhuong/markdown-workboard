@@ -33,9 +33,9 @@ export function snapshot(root: string): WorkboardData {
 
 const noClose = (s: string) => s.replace(/<\/(script)/gi, '<\\/$1');
 
-/** The full HTML document for one view: CSP, theme, runtime, data, then the view file as written. */
-export function viewDocument(viewHtml: string, data: WorkboardData): string {
+/** The full HTML document for one view: CSP, theme, runtime, data, then the view file as written. `opts.css` is added after the theme (a host's own tokens). */
+export function viewDocument(viewHtml: string, data: WorkboardData, opts: { css?: string } = {}): string {
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${VIEW_CSP}">`
-    + `<style>${THEME}</style><script>${noClose(runtimeScript())}</script><script>window.__DATA__=${JSON.stringify(data).replace(/</g, '\\u003c')}</script></head><body>\n`
+    + `<style>${THEME}${(opts.css || '').replace(/<\/style/gi, '<\\/style')}</style><script>${noClose(runtimeScript())}</script><script>window.__DATA__=${JSON.stringify(data).replace(/</g, '\\u003c')}</script></head><body>\n`
     + viewHtml + '\n</body></html>';
 }

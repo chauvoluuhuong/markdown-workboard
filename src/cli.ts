@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseQuery, query, val } from './query.js';
 import { check, load } from './task.js';
-import { create, LOG_HEAD, set } from './write.js';
+import { create, init, set } from './write.js';
 
 const TEMPLATES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates');
 const args = process.argv.slice(2);
@@ -34,12 +34,7 @@ function main(): number {
   switch (cmd) {
     case 'init': {
       const dir = path.resolve(a[0] || '.');
-      fs.mkdirSync(path.join(dir, 'tasks'), { recursive: true });
-      const wanted = (flags.views ? flags.views.split(',') : ['kanban', 'needs-you', 'goals', 'timeline']).map(s => s.trim()).filter(Boolean);
-      const made: string[] = [];
-      for (const v of wanted) if (templates().includes(v)) { if (copy(path.join(TEMPLATES, 'views', `${v}.html`), path.join(dir, 'views', `${v}.html`))) made.push(`views/${v}.html`); }
-      for (const f of ['AGENTS.md', 'VIEWS.md', 'portal.md']) if (copy(path.join(TEMPLATES, f), path.join(dir, f))) made.push(f);
-      if (!fs.existsSync(path.join(dir, 'log.md'))) { fs.writeFileSync(path.join(dir, 'log.md'), LOG_HEAD); made.push('log.md'); }
+      const made = init(dir, flags.views ? { views: flags.views.split(',').map(s => s.trim()).filter(Boolean) } : {});
       console.log(`workboard ready in ${dir}\n  ${made.join('\n  ') || '(everything was already there)'}\n\nNext: workboard new "First task" by=You  ·  workboard serve`);
       return 0;
     }

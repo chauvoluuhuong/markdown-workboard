@@ -110,7 +110,8 @@ set('.', 'tasks/04-take-payments.md', { state: 'to_check' }, 'Codex');
 | `fill(markdown, task, tasks, link?)` | Replace `{{field}}`, `{{task N}}`, `{{task N.field}}`, `{{count …}}`. |
 | `set(root, file, fields, who)`, `create(root, title, fields, body, who)`, `log(root, who, text)` | Write frontmatter, create a task, add a log line. |
 | `check(tasks)` | Duplicate or missing ids, unknown states, bad dates, dangling `after`. |
-| `snapshot(root)`, `viewDocument(html, data)`, `runtimeScript()`, `VIEW_CSP` | Run views in your own host's sandbox. |
+| `snapshot(root)`, `viewDocument(html, data, {css})`, `runtimeScript()`, `VIEW_CSP` | Run views in your own host's sandbox. |
+| `init(root, {views, portal})`, `writeView(root, name, html)`, `listViews(root)`, `viewTemplates()` | Start a board; write a view keeping one `views/.<name>.prev.html` backup. |
 | `watch(root, onChange)`, `startServer({root, port})` | Watch a board; the reference viewer. |
 | `STATES`, `LABEL`, `PRIORITIES`, types `Task`, `Query`, `Group`, `WorkboardData` | Constants and types. |
 
