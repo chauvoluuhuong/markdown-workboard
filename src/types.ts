@@ -33,6 +33,8 @@ export interface Task {
   needs_you: boolean;
   /** Layer 2: the Markdown under the frontmatter. */
   body: string;
+  /** Set when the file could not be read as a task (no frontmatter, unclosed frontmatter, unreadable): the task is still listed, with this reason. */
+  problem?: string;
 }
 
 export interface Query {

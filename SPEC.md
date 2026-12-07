@@ -123,6 +123,8 @@ In task bodies, `portal.md` and `docs/*.md`:
 | `{{task 4.state}}` | One field of task 4. Unknown id: `?`. |
 | `{{count state=doing}}` | How many tasks match the query; a task counts once. |
 
+A placeholder that cannot be resolved never stops the rest of the file: it stays as written after a `⚠` mark and the reason is reported to the reader. A task file whose frontmatter is missing or not closed is still listed, with its problem.
+
 Viewer forms, in `portal.md` only: `{{view name}}` embeds `views/name.html`; `{{latest kind=digest}}` shows the body of the newest matching task (by `date`, unless the query sorts); `{{log 5}}` shows the last lines of `log.md`. Unknown placeholders are left as written, so a host can add its own.
 
 Two marks a viewer renders inside Markdown: `[[doing]]` (any state) as a pill and `[[progress 3/5]]` as a bar.

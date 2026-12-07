@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { fill } from '../fill.js';
+import { fill, safely } from '../fill.js';
 import { parseQuery, query, val } from '../query.js';
 import { STATES, type Task } from '../types.js';
 import { runtimeScript, snapshot, viewDocument } from '../view.js';
@@ -41,11 +41,13 @@ export function startServer(opts: ServeOptions): http.Server {
     const embeds: string[] = [];
     const hold = (html: string) => `\u0000${embeds.push(html) - 1}\u0000`;
     // the first heading of portal.md is the page title, shown in the header already
+    const problems: string[] = [];
     const front = (read('portal.md') || '{{view kanban}}\n').replace(/^#\s+.+\n?/m, '')
-      .replace(/\{\{\s*view\s+([\w-]+)\s*\}\}/g, (_, n) => hold(frame(n, d)))
-      .replace(/\{\{\s*latest\s*([^}]*)\}\}/g, (_, f: string) => { const q = parseQuery(f); q.sort = q.sort || '-date'; const t = query(tasks, q).flatMap(g => g.tasks)[0]; return t ? hold(`<div class="panel latest"><div class="lhead"><a href="#task-${t.id}"><b>${esc(t.title)}</b></a><span class="muted">${esc(val(t, 'date') || t.due)} · ${esc(t.by)} · ${pill(t.state)}</span></div><div class="doc inner">${md(fill(t.body, t, tasks))}</div></div>`) : ''; })
-      .replace(/\{\{\s*log\s*(\d*)\s*\}\}/g, (_, n) => hold(`<div class="panel"><ul class="log">${d.log.slice(0, +n || 5).map(l => `<li>${inline(l)}</li>`).join('') || '<li class="muted">nothing yet</li>'}</ul></div>`));
-    const frontHtml = md(fill(front, null, tasks)).replace(/<p>\u0000(\d+)\u0000<\/p>|\u0000(\d+)\u0000/g, (_, a, b) => embeds[+(a ?? b)]);
+      .replace(/\{\{\s*view\s+([\w-]+)\s*\}\}/g, (m, n) => safely(m, () => hold(frame(n, d)), problems))
+      .replace(/\{\{\s*latest\s*([^}]*)\}\}/g, (m, f: string) => safely(m, () => { const q = parseQuery(f); q.sort = q.sort || '-date'; const t = query(tasks, q).flatMap(g => g.tasks)[0]; return t ? hold(`<div class="panel latest"><div class="lhead"><a href="#task-${t.id}"><b>${esc(t.title)}</b></a><span class="muted">${esc(val(t, 'date') || t.due)} · ${esc(t.by)} · ${pill(t.state)}</span></div><div class="doc inner">${md(fill(t.body, t, tasks, undefined, { problems }))}</div></div>`) : ''; }, problems))
+      .replace(/\{\{\s*log\s*(\d*)\s*\}\}/g, (m, n) => safely(m, () => hold(`<div class="panel"><ul class="log">${d.log.slice(0, +n || 5).map(l => `<li>${inline(l)}</li>`).join('') || '<li class="muted">nothing yet</li>'}</ul></div>`), problems));
+    const frontHtml = md(fill(front, null, tasks, undefined, { problems })).replace(/<p>\u0000(\d+)\u0000<\/p>|\u0000(\d+)\u0000/g, (_, a, b) => embeds[+(a ?? b)])
+      + (problems.length ? `<div class="panel"><p class="empty" style="color:var(--bad)">⚠ ${problems.map(esc).join('<br>⚠ ')}</p></div>` : '');
     const goals = d.goals;
     const sections: [string, string][] = [
       ['home', `<div class="hdr"><div><h1 class="t">${esc(title())}</h1><div class="muted sub">${working} working · ${tasks.length} tasks · ${done} done</div></div><span class="sp"></span><span class="meta">${esc(where)}</span></div>

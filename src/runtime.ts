@@ -16,8 +16,9 @@ const who = (t: Task) => (t.by ? `<span class="pix ${/claude/i.test(t.by) ? 'cla
 const chips = (t: Task) => (t.priority === 'high' ? '<span class="chip bad">!</span>' : t.priority === 'low' ? '<span class="chip">low</span>' : '')
   + (t.waiting_on.length && t.state !== 'done' ? `<span class="chip" title="waits on">⇠ ${t.waiting_on.map(i => '#' + i).join(' ')}</span>` : '')
   + (t.needs_you && t.state !== 'done' ? '<span class="chip warn">needs you</span>' : t.state === 'doing' ? '<span class="chip ok"><i class="dot"></i>working</span>' : '');
+const problemCard = (t: Task) => `<div class="tcard problem" style="border-color:var(--bad)"><div class="meta"><span class="tid">${esc(t.file)}</span></div><div class="tt">⚠ ${esc(t.title)}</div><div class="meta" style="color:var(--bad)">${esc(t.problem)}</div></div>`;
 /** The task card every template uses. Keep it: it is what makes views look like one app. */
-const card = (t: Task) => `<a class="tcard${t.state === 'doing' ? ' working' : ''}${t.needs_you && t.state !== 'done' ? ' asking' : ''}" href="#" data-open="${t.id}">
+const card = (t: Task) => t.problem ? problemCard(t) : `<a class="tcard${t.state === 'doing' ? ' working' : ''}${t.needs_you && t.state !== 'done' ? ' asking' : ''}" href="#" data-open="${t.id}">
   <div class="meta"><span class="tid">#${t.id}</span>${chips(t)}<span class="sp"></span>${who(t)}</div>
   <div class="tt">${esc(t.title)}</div>
   ${t.steps.all ? `<div class="pbar${t.state === 'doing' ? ' live' : ''}"><i style="width:${Math.round((t.steps.done / t.steps.all) * 100)}%"></i></div>` : ''}
@@ -43,9 +44,17 @@ addEventListener('click', e => {
 // with {t:'size?'} in case it was not listening yet when the first message went out.
 const size = () => parent.postMessage({ t: 'size', h: Math.ceil(document.body ? document.body.getBoundingClientRect().height : 0) }, '*');
 // Data arrives inline (window.__DATA__) or by message {t:'data', data}; onData runs once the view's own script is in place.
+// A view whose own script fails (a syntax error, a throw at load) shows the error in its own frame; the page around it is untouched.
+const shown = new Set<string>();
+const showError = (msg: string) => {
+  if (shown.has(msg)) return; shown.add(msg);
+  const put = () => { document.body.insertAdjacentHTML('beforeend', `<p class="empty view-error" style="color:var(--bad)">⚠ View error: ${esc(msg)}</p>`); size(); };
+  if (document.body) put(); else addEventListener('DOMContentLoaded', put);
+};
+addEventListener('error', e => showError((e as ErrorEvent).message || 'script error'));
 const run = (d: WorkboardData | undefined) => {
   if (!d || typeof onData !== 'function') return;
-  try { onData(d); } catch (err) { document.body.insertAdjacentHTML('beforeend', `<p class="empty" style="color:var(--bad)">View error: ${esc((err as Error).message)}</p>`); throw err; }
+  try { onData(d); } catch (err) { showError((err as Error).message); }
   size();
 };
 addEventListener('DOMContentLoaded', () => {

@@ -31,6 +31,8 @@ const ids = (s: string) => s.split(',').map(x => Number(x.trim())).filter(n => N
 /** Turn one file into a Task. Derived fields that depend on other tasks (`waiting_on`, `ready`) are filled by `resolve`. */
 export function parseTask(file: string, src: string): Task {
   const { head, body } = parseFrontmatter(src);
+  const problem = /^---\r?\n/.test(src) && !Object.keys(head).length ? 'the frontmatter is not closed by a --- line'
+    : !/^---\r?\n/.test(src) ? 'no frontmatter (the file must start with a --- line)' : undefined;
   // a step is a checkbox with text; an empty `- [ ]` is a placeholder
   const all = (body.match(/^[ \t]*[-*] \[[ xX]\][ \t]+\S/gm) || []).length;
   const done = (body.match(/^[ \t]*[-*] \[[xX]\][ \t]+\S/gm) || []).length;
@@ -55,7 +57,13 @@ export function parseTask(file: string, src: string): Task {
     next: next.replace(/\s+[—-]\s+.*$/, ''),
     needs_you,
     body,
+    ...(problem ? { problem } : {}),
   };
+}
+
+/** A task that stands for a file that could not be read at all, so a board still lists it. */
+function broken(file: string, reason: string): Task {
+  return { file, id: 0, title: path.basename(file, '.md'), state: 'planning', labels: {}, by: '', due: '', priority: 'normal', after: [], waiting_on: [], ready: false, steps: { done: 0, all: 0 }, next: '', needs_you: false, body: '', problem: reason };
 }
 
 /** Fill the fields that depend on the other tasks. */
@@ -73,7 +81,8 @@ export function load(root: string): Task[] {
   const dir = path.join(root, 'tasks');
   if (!fs.existsSync(dir)) return [];
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort();
-  return resolve(files.map(f => parseTask(`tasks/${f}`, fs.readFileSync(path.join(dir, f), 'utf8'))));
+  // one file at a time: a file that cannot be read becomes a task with its problem, the rest of the board still loads
+  return resolve(files.map(f => { try { return parseTask(`tasks/${f}`, fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e) { return broken(`tasks/${f}`, `cannot be read: ${(e as Error).message}`); } }));
 }
 
 /** Problems a human should fix: duplicate or missing ids, unknown states, `after` pointing nowhere. */
@@ -81,6 +90,7 @@ export function check(tasks: Task[]): string[] {
   const out: string[] = [];
   const seen = new Map<number, string>();
   for (const t of tasks) {
+    if (t.problem) { out.push(`${t.file}: ${t.problem}`); continue; }
     if (!t.id) out.push(`${t.file}: missing or invalid id`);
     else if (seen.has(t.id)) out.push(`${t.file}: id ${t.id} is also used by ${seen.get(t.id)}`);
     else seen.set(t.id, t.file);
