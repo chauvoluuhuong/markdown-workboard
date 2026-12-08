@@ -56,35 +56,102 @@ export function create(root: string, title: string, fields: Record<string, strin
 }
 
 const TEMPLATES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates');
-/** The folder holding the shipped templates (`AGENTS.md`, `VIEWS.md`, `portal.md`, `views/*.html`). */
+/** The folder holding the shipped templates (`AGENTS.md`, `VIEWS.md`, `portal.md`, `views/<slug>/`). */
 export const templatesDir = (): string => TEMPLATES;
-/** Names of the shipped view templates. */
-export const viewTemplates = (): string[] => fs.readdirSync(path.join(TEMPLATES, 'views')).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5)).sort();
+/** Slugs of the shipped view templates. */
+export const viewTemplates = (): string[] => listViews(TEMPLATES).map(v => v.slug);
 
-/** Start a workboard in `root`: `tasks/`, the chosen view templates, `AGENTS.md`, `VIEWS.md`, `portal.md`, `log.md`. Never overwrites; returns what it made. */
+/** Start a workboard in `root`: `tasks/`, the chosen view templates (each a folder), `AGENTS.md`, `VIEWS.md`, `portal.md`, `log.md`. Never overwrites; returns what it made. */
 export function init(root: string, opts: { views?: string[]; portal?: string } = {}): string[] {
   fs.mkdirSync(path.join(root, 'tasks'), { recursive: true });
   const made: string[] = [];
   const put = (rel: string, text: () => string) => { const to = path.join(root, rel); if (fs.existsSync(to)) return; fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, text()); made.push(rel); };
   const have = viewTemplates();
-  for (const v of opts.views ?? ['kanban', 'needs-you', 'goals', 'timeline']) if (have.includes(v)) put(`views/${v}.html`, () => fs.readFileSync(path.join(TEMPLATES, 'views', `${v}.html`), 'utf8'));
+  // a view the board already has (as a folder or a flat file) is left alone
+  for (const v of opts.views ?? ['kanban', 'needs-you', 'goals', 'timeline']) if (have.includes(v) && !viewFile(root, v)) for (const f of ['index.html', 'README.md']) put(`views/${v}/${f}`, () => fs.readFileSync(path.join(TEMPLATES, 'views', v, f), 'utf8'));
   for (const f of ['AGENTS.md', 'VIEWS.md']) put(f, () => fs.readFileSync(path.join(TEMPLATES, f), 'utf8'));
   put('portal.md', () => opts.portal ?? fs.readFileSync(path.join(TEMPLATES, 'portal.md'), 'utf8'));
   put('log.md', () => LOG_HEAD);
   return made;
 }
 
-const viewName = (name: string) => { const n = name.replace(/\.html$/, ''); if (!/^[\w][\w.-]*$/.test(n)) throw new Error(`bad view name "${name}"`); return n; };
+const SLUG = /^\w[\w.-]*$/;
+const viewSlug = (name: string) => { const n = name.replace(/\/?(index)?\.html$/, '').replace(/\/$/, ''); if (!SLUG.test(n) || n.includes('..')) throw new Error(`bad view name "${name}"`); return n; };
+/** "needs-you" → "Needs you": the name a README gets when nobody gave one. */
+const nameOf = (slug: string) => { const w = slug.replace(/[-_.]+/g, ' ').trim(); return w.charAt(0).toUpperCase() + w.slice(1); };
+const readmeText = (name: string, description: string, body = '') => serializeFrontmatter({ name, description: description.replace(/\s*\n\s*/g, ' ') }, body);
 
-/** Write `views/<name>.html`. An existing view is first kept as `views/.<name>.prev.html` (one step back; older backups are replaced). */
-export function writeView(root: string, name: string, html: string): { file: string; prev?: string } {
-  const n = viewName(name), dir = path.join(root, 'views'), file = `views/${n}.html`, abs = path.join(root, file);
-  fs.mkdirSync(dir, { recursive: true });
-  let prev: string | undefined;
-  if (fs.existsSync(abs)) { const old = fs.readFileSync(abs, 'utf8'); if (old === html) return { file }; prev = `views/.${n}.prev.html`; fs.writeFileSync(path.join(root, prev), old); }
-  fs.writeFileSync(abs, html);
-  return prev ? { file, prev } : { file };
+/** A view of a board: its slug (the folder or file name, used in `{{view <slug>}}`), the name a selector shows, a one-line description, and its HTML file. */
+export interface ViewInfo { slug: string; name: string; description: string; file: string }
+
+/**
+ * The views in `views/`, by slug. A view is a folder `views/<slug>/` with `index.html` and a `README.md` whose frontmatter has
+ * `name:` and `description:`; a flat `views/<slug>.html` still works (name = slug, no description). When both exist the folder
+ * is used. Dot files and folders (backups) are left out, and so is a folder without `index.html` (`checkViews` reports it).
+ */
+export function listViews(root: string): ViewInfo[] {
+  const d = path.join(root, 'views');
+  if (!fs.existsSync(d)) return [];
+  const out = new Map<string, ViewInfo>();
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.name.startsWith('.')) continue;
+    if (e.isDirectory() && SLUG.test(e.name) && fs.existsSync(path.join(d, e.name, 'index.html'))) {
+      const rm = path.join(d, e.name, 'README.md');
+      const head = fs.existsSync(rm) ? parseFrontmatter(fs.readFileSync(rm, 'utf8')).head : {};
+      out.set(e.name, { slug: e.name, name: head.name || e.name, description: head.description || '', file: `views/${e.name}/index.html` });
+    } else if (e.isFile() && e.name.endsWith('.html')) {
+      const slug = e.name.slice(0, -5);
+      if (SLUG.test(slug) && !out.has(slug)) out.set(slug, { slug, name: slug, description: '', file: `views/${e.name}` });
+    }
+  }
+  return [...out.values()].sort((a, b) => a.slug.localeCompare(b.slug));
 }
 
-/** Names of the views in `views/` (backups and other dot files left out). */
-export const listViews = (root: string): string[] => { const d = path.join(root, 'views'); return fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith('.html') && !f.startsWith('.')).map(f => f.slice(0, -5)).sort() : []; };
+/** The file of view `slug` relative to `root` (`views/<slug>/index.html`, else `views/<slug>.html`), or undefined. */
+export function viewFile(root: string, slug: string): string | undefined {
+  if (!SLUG.test(slug) || slug.includes('..')) return undefined;
+  for (const rel of [`views/${slug}/index.html`, `views/${slug}.html`]) if (fs.existsSync(path.join(root, rel))) return rel;
+  return undefined;
+}
+
+/**
+ * Write view `slug` as a folder: `views/<slug>/index.html`, and `README.md` with `name:` and `description:` (from `meta`, or
+ * kept when it exists; a new one is named after the slug). The old `index.html` is first kept as `views/<slug>/.prev.html`
+ * (one step back; an older backup is replaced). A flat `views/<slug>.html` moves into the folder: it becomes the `.prev.html`.
+ */
+export function writeView(root: string, name: string, html: string, meta: { name?: string; description?: string } = {}): { file: string; prev?: string; readme?: string } {
+  const slug = viewSlug(name), dir = path.join(root, 'views', slug), file = `views/${slug}/index.html`, abs = path.join(root, file);
+  const flat = path.join(root, 'views', `${slug}.html`);
+  fs.mkdirSync(dir, { recursive: true });
+  const r: { file: string; prev?: string; readme?: string } = { file };
+  const old = fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : fs.existsSync(flat) ? fs.readFileSync(flat, 'utf8') : undefined;
+  if (old !== undefined && old !== html) { r.prev = `views/${slug}/.prev.html`; fs.writeFileSync(path.join(root, r.prev), old); }
+  if (old !== html || !fs.existsSync(abs)) fs.writeFileSync(abs, html);
+  if (fs.existsSync(flat)) fs.rmSync(flat);
+  // the README: made when missing; changed only for the fields given, its body kept
+  const rm = path.join(dir, 'README.md'), had = fs.existsSync(rm) ? fs.readFileSync(rm, 'utf8') : undefined;
+  const cur = had === undefined ? undefined : parseFrontmatter(had);
+  const text = readmeText(meta.name ?? (cur?.head.name || nameOf(slug)), meta.description ?? cur?.head.description ?? '', cur?.body ?? '');
+  if (had === undefined || ((meta.name !== undefined || meta.description !== undefined) && text !== had)) { fs.writeFileSync(rm, text); r.readme = `views/${slug}/README.md`; }
+  return r;
+}
+
+/** Problems with the views: a folder without `index.html`, a README missing or without `name:` / `description:`, a view both flat and a folder. */
+export function checkViews(root: string): string[] {
+  const d = path.join(root, 'views'), out: string[] = [];
+  if (!fs.existsSync(d)) return out;
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.name.startsWith('.') || !e.isDirectory()) continue;
+    const at = `views/${e.name}/`;
+    if (!SLUG.test(e.name)) { out.push(`${at}: the folder name is not a slug (letters, digits, - _ .)`); continue; }
+    if (!fs.existsSync(path.join(d, e.name, 'index.html'))) out.push(`${at}: no index.html (the view)`);
+    const rm = path.join(d, e.name, 'README.md');
+    if (!fs.existsSync(rm)) { out.push(`${at}: no README.md (name: and description:)`); continue; }
+    const { head } = parseFrontmatter(fs.readFileSync(rm, 'utf8'));
+    if (!head.name) out.push(`${at}README.md: missing name: (what the selector shows)`);
+    else if (head.name.split(/\s+/).length > 3) out.push(`${at}README.md: name "${head.name}" is longer than 3 words`);
+    if (!head.description) out.push(`${at}README.md: missing description: (the question it answers)`);
+    if (fs.existsSync(path.join(d, `${e.name}.html`))) out.push(`views/${e.name}.html: also a folder views/${e.name}/; the folder is used`);
+  }
+  return out;
+}

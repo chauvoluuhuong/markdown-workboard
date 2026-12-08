@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — unreleased
+
+- **A view is a folder** `views/<slug>/` with `index.html` and `README.md` (`name:` for a host's selector, `description:` one line). Flat `views/<slug>.html` keeps working (name = slug); the folder wins when both exist. Format and view contract v0.2 ([SPEC.md](SPEC.md) §7).
+- `listViews(root)` returns `{slug, name, description, file}` (was a list of names). New: `viewFile(root, slug)`, `checkViews(root)`, type `ViewInfo`.
+- `writeView(root, slug, html, {name, description})` writes the folder form, keeps one `views/<slug>/.prev.html`, makes or updates the README, and moves a flat view into its folder.
+- `init` and `workboard view add` copy template folders; the templates and examples ship as folders with READMEs. `workboard view list` lists the board's views; `view templates` the templates; `workboard check` also checks the views.
+- The reference viewer names views by their README and shows the description.
 
 - `init(root, {views, portal})` exported (the CLI uses it); `writeView` keeps one `.prev` backup; `listViews`, `viewTemplates`, `templatesDir`.
 - `create` claims its id with an exclusive file, so two writers at once never get the same id.

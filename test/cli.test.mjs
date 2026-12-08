@@ -12,7 +12,7 @@ const run = (...args) => execFileSync(process.execPath, [cli, ...args], { encodi
 test('cli: init, new, set, list, check, view add on a fresh board', () => {
   const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'workboard-cli-')), 'board');
   assert.match(run('init', dir), /workboard ready/);
-  for (const f of ['AGENTS.md', 'VIEWS.md', 'portal.md', 'log.md', 'views/kanban.html', 'views/needs-you.html']) assert.ok(fs.existsSync(path.join(dir, f)), f);
+  for (const f of ['AGENTS.md', 'VIEWS.md', 'portal.md', 'log.md', 'views/kanban/index.html', 'views/kanban/README.md', 'views/needs-you/index.html']) assert.ok(fs.existsSync(path.join(dir, f)), f);
 
   assert.equal(run('new', 'Write the landing page', 'by=Claude', 'goal=Launch', '--root', dir).trim(), '#1 tasks/01-write-the-landing-page.md');
   run('new', 'Take payments', 'after=1', '--root', dir);
@@ -31,8 +31,14 @@ test('cli: init, new, set, list, check, view add on a fresh board', () => {
   assert.match(bad.stdout, /id 2 is also used/);
   assert.match(bad.stdout, /unknown state "started"/);
 
-  assert.equal(run('view', 'add', 'runs', 'mornings', '--root', dir).trim(), 'views/mornings.html');
+  assert.equal(run('view', 'add', 'runs', 'mornings', '--root', dir).trim(), 'views/mornings/');
+  assert.ok(fs.existsSync(path.join(dir, 'views/mornings/index.html')) && fs.existsSync(path.join(dir, 'views/mornings/README.md')));
   assert.equal(spawnSync(process.execPath, [cli, 'view', 'add', 'runs', 'mornings', '--root', dir]).status, 1, 'no overwrite without --force');
+  assert.match(run('view', 'list', '--root', dir), /^mornings\s+Runs {2}· How the scheduled runs went/m);
+  assert.match(run('view', 'templates'), /^kanban\s+Kanban {2}· /m);
+  // a view folder without its README is a problem check reports
+  fs.rmSync(path.join(dir, 'views/mornings/README.md'));
+  assert.match(spawnSync(process.execPath, [cli, 'check', '--root', dir], { encoding: 'utf8' }).stdout, /views\/mornings\/: no README\.md/);
   assert.match(fs.readFileSync(path.join(dir, 'log.md'), 'utf8'), / · Codex · #2 Take payments: state planning → doing, by ∅ → Codex/);
 });
 

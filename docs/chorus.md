@@ -26,7 +26,7 @@ How Chorus replaces its Portal model (a JSON state variable plus a Markdown temp
 
 - By default agents create views themselves: when a teammate starts a new kind of work, or a question comes up more than once, the agent that owns the work writes a view following `VIEWS.md`.
 - Both places get a **Create view** button. It is the human's override: it opens a chat thread with the Conductor, using the portal skill, with the place as context (project or teammate, its root, the existing views) plus the user's ask in their words. The Conductor reads the tasks' labels and bodies, writes `views/<question>.html`, and shows it; the user reviews it in place.
-- When the Conductor overwrites a view, it keeps one backup (`views/.<name>.prev.html`). One step back is enough: the view is derived, and the tasks hold the truth.
+- A view is a folder `views/<slug>/` with `index.html` and `README.md` (`name:`, `description:`); the board page's selector shows the names. When the Conductor overwrites a view, it keeps one backup (`views/<slug>/.prev.html`). One step back is enough: the view is derived, and the tasks hold the truth.
 
 ## Teammate runs are tasks
 

@@ -42,7 +42,7 @@ after: 2
 
 `id`, `title`, `state` are required. `state` is one of `planning`, `ready`, `doing`, `to_check`, `done`, `waiting`, `blocked`, `failed`. Other keys are labels; some have a meaning (`by`, `due`, `priority`, `after`, `needs_you`, `goal`, …). Checkboxes are steps. The library derives `steps`, `next`, `waiting_on`, `ready` and `needs_you`.
 
-**View** — `views/needs-you.html`. An HTML file that answers one question. The viewer runs it in a sandbox and calls its `onData(data)`.
+**View** — `views/needs-you/`: `index.html`, an HTML file that answers one question, and `README.md` with its `name:` and `description:`. The viewer runs it in a sandbox and calls its `onData(data)`; a host's selector shows its name.
 
 **Portal** — `portal.md`. The front page, in Markdown, with live values: `{{count state=doing}}`, `{{task 4}}`, `{{view kanban}}`, `{{latest kind=digest}}`, `{{log 5}}`.
 
@@ -62,7 +62,16 @@ From a template (`kanban`, `needs-you`, `goals`, `timeline`, `by-person`, `next-
 workboard view add kanban board
 ```
 
-Or ask an agent to write one: it follows `VIEWS.md`. A view is plain HTML, for example `views/waits-on-me.html`:
+Or ask an agent to write one: it follows `VIEWS.md`. A view is a folder, for example `views/waits-on-me/`. Its `README.md`:
+
+```markdown
+---
+name: Waits on me
+description: What waits on me, soonest first.
+---
+```
+
+Its `index.html` is plain HTML:
 
 ```html
 <!-- What waits on me, soonest first. -->
@@ -75,7 +84,7 @@ function onData(d) {
 </script>
 ```
 
-It shows in the viewer's sidebar; `{{view waits-on-me}}` puts it in `portal.md`.
+It shows in the viewer's sidebar by its name; `{{view waits-on-me}}` puts it in `portal.md`.
 
 ## CLI
 
@@ -85,7 +94,7 @@ workboard new "<title>" [key=value…]
 workboard set <id> key=value… [key=-]
 workboard list [filter…] [sort:field] [group:field]
 workboard check
-workboard view list | view add <template> [name]
+workboard view list | view templates | view add <template> [slug]
 workboard serve [--port 4400] [--host 127.0.0.1]
 ```
 
@@ -111,9 +120,9 @@ set('.', 'tasks/04-take-payments.md', { state: 'to_check' }, 'Codex');
 | `set(root, file, fields, who)`, `create(root, title, fields, body, who)`, `log(root, who, text)` | Write frontmatter, create a task, add a log line. |
 | `check(tasks)` | Duplicate or missing ids, unknown states, bad dates, dangling `after`. |
 | `snapshot(root)`, `viewDocument(html, data, {css})`, `runtimeScript()`, `VIEW_CSP` | Run views in your own host's sandbox. |
-| `init(root, {views, portal})`, `writeView(root, name, html)`, `listViews(root)`, `viewTemplates()` | Start a board; write a view keeping one `views/.<name>.prev.html` backup. |
+| `init(root, {views, portal})`, `writeView(root, slug, html, {name, description})`, `listViews(root)`, `viewFile(root, slug)`, `checkViews(root)`, `viewTemplates()` | Start a board; write a view as `views/<slug>/` keeping one `.prev.html` backup; list views with their name and description; report broken view folders. |
 | `watch(root, onChange)`, `startServer({root, port})` | Watch a board; the reference viewer. |
-| `STATES`, `LABEL`, `PRIORITIES`, types `Task`, `Query`, `Group`, `WorkboardData` | Constants and types. |
+| `STATES`, `LABEL`, `PRIORITIES`, types `Task`, `Query`, `Group`, `WorkboardData`, `ViewInfo` | Constants and types. |
 
 No runtime dependency. Node 20 or later.
 

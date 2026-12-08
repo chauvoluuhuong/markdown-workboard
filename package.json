@@ -1,6 +1,6 @@
 {
   "name": "@chauvoluuhuong/markdown-workboard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tasks are Markdown files; views are computed from them. A workboard for humans and agents.",
   "license": "Apache-2.0",
   "type": "module",

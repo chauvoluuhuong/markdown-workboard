@@ -51,4 +51,4 @@ Without the command, edit the files by hand: it is the same thing.
 
 ## Views
 
-Views are HTML files in `views/`. Read `VIEWS.md` before writing one. When a human asks a question in plain words ("what waits on me?"), write a view that answers it, then let them check it.
+A view is a folder `views/<slug>/` with `index.html` and a `README.md` holding its `name:` (what the user sees in the selector, three words at most) and `description:` (one line). Read `VIEWS.md` before writing one. When a human asks a question in plain words ("what waits on me?"), write a view that answers it, then let them check it.

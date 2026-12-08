@@ -7,6 +7,7 @@ import { fill, safely } from '../fill.js';
 import { parseQuery, query, val } from '../query.js';
 import { STATES, type Task } from '../types.js';
 import { runtimeScript, snapshot, viewDocument } from '../view.js';
+import { listViews, viewFile } from '../write.js';
 import { PAGE, THEME } from './css.js';
 import { bar, esc, inline, md, pill } from './md.js';
 
@@ -16,9 +17,9 @@ export interface ServeOptions { root: string; port?: number; host?: string; quie
 export function startServer(opts: ServeOptions): http.Server {
   const ROOT = path.resolve(opts.root);
   const read = (f: string) => (fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : '');
-  const viewsDir = path.join(ROOT, 'views');
-  // a dot file (.name.prev.html, a host's one-step backup) is not a view
-  const views = () => (fs.existsSync(viewsDir) ? fs.readdirSync(viewsDir).filter(f => f.endsWith('.html') && !f.startsWith('.')).map(f => f.slice(0, -5)).sort() : []);
+  // views/<slug>/ (index.html + README.md with name: and description:) or a flat views/<slug>.html; backups are dot files
+  const views = () => listViews(ROOT);
+  const has = (slug: string) => views().some(v => v.slug === slug);
   const pages = () => (fs.existsSync(path.join(ROOT, 'docs')) ? fs.readdirSync(path.join(ROOT, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`) : []);
   const data = () => snapshot(ROOT);
   // shown in the header: the board's path from where the viewer was started, not the absolute path
@@ -28,9 +29,9 @@ export function startServer(opts: ServeOptions): http.Server {
 
   /** A view frame: theme + runtime + data + the user's file, in a sandbox that can run scripts and nothing else. */
   const frame = (name: string, d: ReturnType<typeof data>) => {
-    const file = path.join(viewsDir, `${name}.html`);
-    if (!fs.existsSync(file)) return `<p class="muted">No view "${esc(name)}" (views/${esc(name)}.html).</p>`;
-    return `<iframe class="frame" data-view="${esc(name)}" title="${esc(name)}" sandbox="allow-scripts" srcdoc="${esc(viewDocument(fs.readFileSync(file, 'utf8'), d))}"></iframe>`;
+    const file = viewFile(ROOT, name);
+    if (!file) return `<p class="muted">No view "${esc(name)}" (views/${esc(name)}/index.html).</p>`;
+    return `<iframe class="frame" data-view="${esc(name)}" title="${esc(name)}" sandbox="allow-scripts" srcdoc="${esc(viewDocument(fs.readFileSync(path.join(ROOT, file), 'utf8'), d))}"></iframe>`;
   };
 
   function page(): string {
@@ -51,9 +52,9 @@ export function startServer(opts: ServeOptions): http.Server {
     const goals = d.goals;
     const sections: [string, string][] = [
       ['home', `<div class="hdr"><div><h1 class="t">${esc(title())}</h1><div class="muted sub">${working} working · ${tasks.length} tasks · ${done} done</div></div><span class="sp"></span><span class="meta">${esc(where)}</span></div>
-        <div class="tiles">${tile(views().includes('needs-you') ? '#view-needs-you' : '#home', 'Needs you', needs.length, needs.length ? esc(needs[0].title) : '<span class="muted">nothing waits for you</span>', needs.length ? 'warn' : 'ok')}${tile(views().includes('goals') ? '#view-goals' : '#home', 'Goals', `${goals.filter(g => tasks.filter(t => t.labels.goal === g).every(t => t.state === 'done')).length}/${goals.length}`, goals.map(esc).join(' · ') || '<span class="muted">no goal label yet</span>', '')}${tile('#page-log.md', 'Log', d.log.length, esc(d.log[0] || ''), '')}</div>
+        <div class="tiles">${tile(has('needs-you') ? '#view-needs-you' : '#home', 'Needs you', needs.length, needs.length ? esc(needs[0].title) : '<span class="muted">nothing waits for you</span>', needs.length ? 'warn' : 'ok')}${tile(has('goals') ? '#view-goals' : '#home', 'Goals', `${goals.filter(g => tasks.filter(t => t.labels.goal === g).every(t => t.state === 'done')).length}/${goals.length}`, goals.map(esc).join(' · ') || '<span class="muted">no goal label yet</span>', '')}${tile('#page-log.md', 'Log', d.log.length, esc(d.log[0] || ''), '')}</div>
         <div class="doc">${frontHtml}</div>`],
-      ...views().map(v => [`view-${v}`, `<h1 class="t">${esc(v)}</h1><p class="meta">views/${esc(v)}.html</p>${frame(v, d)}`] as [string, string]),
+      ...views().map(v => [`view-${v.slug}`, `<h1 class="t">${esc(v.name)}</h1><p class="muted sub">${esc(v.description)}</p><p class="meta">${esc(v.file)}</p>${frame(v.slug, d)}`] as [string, string]),
       ...tasks.map(t => {
         const facts = [pill(t.state), t.by && `${who(t)}${esc(t.by)}`, t.labels.goal && esc(t.labels.goal), t.labels.milestone && esc(t.labels.milestone), t.due && `due ${esc(t.due)}`,
           t.waiting_on.length && `waits on ${t.waiting_on.map(i => `<a href="#task-${i}">#${i}</a>`).join(' ')}`, t.steps.all && bar(t.steps.done, t.steps.all)].filter(Boolean);
@@ -62,7 +63,7 @@ export function startServer(opts: ServeOptions): http.Server {
       // docs/ pages get {{…}} filled; AGENTS.md and VIEWS.md show the placeholders as written
       ...['log.md', ...pages(), 'AGENTS.md', 'VIEWS.md'].filter(f => fs.existsSync(path.join(ROOT, f))).map(f => [`page-${f}`, `<p class="meta">${esc(f)}</p><div class="doc">${md(f.startsWith('docs/') ? fill(read(f), null, tasks) : read(f))}</div>`] as [string, string]),
     ];
-    const nav = `<a class="pn" href="#home"><b>Portal</b></a><div class="pg">Views</div>${views().map(v => `<a class="pn" href="#view-${v}">${esc(v)}</a>`).join('') || '<span class="pn muted">none yet</span>'}
+    const nav = `<a class="pn" href="#home"><b>Portal</b></a><div class="pg">Views</div>${views().map(v => `<a class="pn" href="#view-${esc(v.slug)}" title="${esc(v.description)}">${esc(v.name)}</a>`).join('') || '<span class="pn muted">none yet</span>'}
       <div class="pg">Tasks</div>${[...tasks].sort((a, b) => STATES.indexOf(a.state) - STATES.indexOf(b.state)).map(t => `<a class="pn" href="#task-${t.id}"><i class="sd ${t.state}"></i><span>#${t.id} ${esc(t.title)}</span><small>${t.steps.done}/${t.steps.all}</small></a>`).join('')}
       <div class="pg">Pages</div>${['log.md', ...pages(), 'AGENTS.md', 'VIEWS.md'].filter(f => fs.existsSync(path.join(ROOT, f))).map(f => `<a class="pn" href="#page-${f}">${esc(f.replace(/\.md$/, '').replace(/^docs\//, ''))}</a>`).join('')}`;
     return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title())}</title><style>${THEME}${PAGE}</style>

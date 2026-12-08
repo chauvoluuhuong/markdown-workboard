@@ -1,4 +1,4 @@
-# Markdown Workboard — Specification v0.1
+# Markdown Workboard — Specification v0.2
 
 **A Markdown file that carries its own state; agents read the content and the states to build the right view.**
 
@@ -9,7 +9,7 @@ A task is one Markdown file. Its frontmatter is the state code reads (layer 1); 
 ```
 <root>/
   tasks/*.md     one file per task — the source of truth
-  views/*.html   views: computed, any of them can be deleted and rewritten
+  views/<slug>/  one view: index.html + README.md (name, description); computed, can be deleted and rewritten
   portal.md      the front page (optional)
   log.md         one line per change, newest first (optional, a courtesy)
   AGENTS.md      how agents work on this board
@@ -125,7 +125,7 @@ In task bodies, `portal.md` and `docs/*.md`:
 
 A placeholder that cannot be resolved never stops the rest of the file: it stays as written after a `⚠` mark and the reason is reported to the reader. A task file whose frontmatter is missing or not closed is still listed, with its problem.
 
-Viewer forms, in `portal.md` only: `{{view name}}` embeds `views/name.html`; `{{latest kind=digest}}` shows the body of the newest matching task (by `date`, unless the query sorts); `{{log 5}}` shows the last lines of `log.md`. Unknown placeholders are left as written, so a host can add its own.
+Viewer forms, in `portal.md` only: `{{view <slug>}}` embeds the view `<slug>` (§7); `{{latest kind=digest}}` shows the body of the newest matching task (by `date`, unless the query sorts); `{{log 5}}` shows the last lines of `log.md`. Unknown placeholders are left as written, so a host can add its own.
 
 Two marks a viewer renders inside Markdown: `[[doing]]` (any state) as a pill and `[[progress 3/5]]` as a bar.
 
@@ -155,7 +155,14 @@ Each entry: `- YYYY-MM-DD HH:MM · <who> · <text>`, local time, newest first af
 
 ## 7. Views
 
-A view is one HTML file in `views/`, written by an agent (or copied from a template) to answer one question a human asked.
+A view answers one question a human asked. It is written by an agent (or copied from a template).
+
+**Files.** A view is a folder `views/<slug>/`:
+
+- `index.html`: the view.
+- `README.md`: frontmatter with `name:` (what a host's view selector shows, three words at most) and `description:` (one line: the question it answers); the body may say more.
+
+`<slug>` starts with a letter, digit or `_` and holds letters, digits, `_`, `-`, `.`; it names the view in `{{view <slug>}}`. A flat `views/<slug>.html` still works, with the slug as its name and no description; when both exist the folder is used. Names starting with `.` are not views: a host that overwrites a view keeps the old `index.html` as `views/<slug>/.prev.html` (one step back). `checkViews(root)` (and `workboard check`) report a folder without `index.html`, a README missing or without `name:` / `description:`, a name over three words, and a slug that is both a file and a folder. `listViews(root)` gives `{slug, name, description, file}` for each view.
 
 **Host contract.** The host runs the file in `<iframe sandbox="allow-scripts">` (no `allow-same-origin`) whose document is built by `viewDocument(html, data)`:
 
@@ -189,4 +196,4 @@ interface Task {
 
 ## 8. Versions
 
-This is v0.1. While the version is 0.x, a change to the file format or the view contract bumps the minor version and is listed in `CHANGELOG.md`.
+This is v0.2 (v0.1 had flat `views/<name>.html` only). While the version is 0.x, a change to the file format or the view contract bumps the minor version and is listed in `CHANGELOG.md`.

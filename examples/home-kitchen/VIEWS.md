@@ -1,6 +1,22 @@
 # Writing a view
 
-A view is one HTML file in `views/` that answers one question a human asked. The app runs it in a sandbox with the data already loaded and calls your `onData(data)`. No build, no imports, no network: the sandbox blocks every fetch.
+**A view is a folder `views/<slug>/` with two files: `index.html` (the view) and `README.md` (its name and description).** The name is what the user sees in the app's view selector. Never write a new view as a flat `views/<slug>.html`; when you change an old flat view, move it into its folder and add the README.
+
+```
+views/open-by-goal/
+  index.html   the view
+  README.md    ---
+               name: Open by goal
+               description: What is still open under each goal, soonest due first.
+               ---
+               (optional: more about the view, for the next agent)
+```
+
+- `<slug>`: short lowercase words with dashes, used in `{{view <slug>}}`.
+- `name:`: three words at most, in the user's words ("Needs you", "Open by goal").
+- `description:`: one line, the question the view answers.
+
+The view answers one question a human asked. The app runs `index.html` in a sandbox with the data already loaded and calls your `onData(data)`. No build, no imports, no network: the sandbox blocks every fetch.
 
 ```html
 <!-- What is open, by goal, soonest first. -->
@@ -26,14 +42,15 @@ function onData(d) {
 
 ## Rules
 
-1. Read before you draw: read the tasks' labels and bodies, then draw what answers the question ("what waits on me", "how far is each goal", "what did Scout bring this morning"). Name the file after the question and say it in a comment on the first line.
+1. Read before you draw: read the tasks' labels and bodies, then draw what answers the question ("what waits on me", "how far is each goal", "what did Scout bring this morning"). Name the folder after the question, say it in the README's `description:` and in a comment on the first line of `index.html`.
 2. Compute, never type: no number or task name hard-coded. If the data cannot answer the question, add a label to the tasks; do not fake it in the view.
 3. Use `ui.card` and `ui.row` for tasks so every view looks like one app; lay them out however the question needs.
 4. Every task shown is clickable (`data-open`), so the human can check the source.
 5. A view only reads. Anything that must persist is a label on a task.
 6. Escape every text you put in HTML with `ui.esc`.
-7. Start from a template when one is close: `workboard view list`, `workboard view add kanban my-name`.
+7. Start from a template when one is close: `workboard view templates`, `workboard view add kanban my-slug` (copies the folder; then change its README).
+8. Overwriting a view: keep the old `index.html` as `views/<slug>/.prev.html` first (one step back). `workboard check` reports a view folder without `index.html` or without a README `name:` and `description:`.
 
 ## Embedding
 
-`portal.md` (the front page) can embed a view with `{{view name}}`, the newest task of a kind with `{{latest kind=digest}}`, the last log lines with `{{log 5}}`, and counts with `{{count state=doing}}`.
+`portal.md` (the front page) can embed a view with `{{view <slug>}}`, the newest task of a kind with `{{latest kind=digest}}`, the last log lines with `{{log 5}}`, and counts with `{{count state=doing}}`.

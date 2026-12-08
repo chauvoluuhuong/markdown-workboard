@@ -10,7 +10,9 @@ import { runtimeScript, snapshot } from '../dist/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.join(here, '..');
-const htmlIn = dir => fs.readdirSync(dir).filter(f => f.endsWith('.html')).map(f => path.join(dir, f));
+// every view is a folder views/<slug>/ with index.html and README.md
+const htmlIn = dir => fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => path.join(dir, e.name, 'index.html'));
+const slugOf = file => path.basename(path.dirname(file));
 
 function runView(file, data) {
   const html = fs.readFileSync(file, 'utf8');
@@ -32,7 +34,7 @@ function runView(file, data) {
   ctx.window = ctx;
   vm.runInContext(runtimeScript(), ctx, { filename: 'runtime.js' });
   for (const s of scripts) vm.runInContext(s, ctx, { filename: path.basename(file) });
-  assert.equal(typeof ctx.onData, 'function', `${path.basename(file)} defines onData`);
+  assert.equal(typeof ctx.onData, 'function', `${slugOf(file)} defines onData`);
   ctx.onData(JSON.parse(JSON.stringify(data)));
   return { elements, messages, listeners, ctx };
 }
@@ -42,7 +44,7 @@ const digest = snapshot(path.join(repo, 'examples', 'morning-digest'));
 
 for (const file of htmlIn(path.join(repo, 'templates', 'views'))) {
   for (const [name, data] of [['home-kitchen', kitchen], ['morning-digest', digest]]) {
-    test(`template ${path.basename(file)} renders ${name} data`, () => {
+    test(`template ${slugOf(file)} renders ${name} data`, () => {
       const { elements } = runView(file, data);
       const out = Object.values(elements).map(e => e.innerHTML).join('');
       assert.ok(out.length > 0, 'writes something');
@@ -56,7 +58,7 @@ for (const file of htmlIn(path.join(repo, 'templates', 'views'))) {
 for (const ex of ['home-kitchen', 'morning-digest']) {
   const data = ex === 'home-kitchen' ? kitchen : digest;
   for (const file of htmlIn(path.join(repo, 'examples', ex, 'views'))) {
-    test(`example view ${ex}/${path.basename(file)} renders`, () => {
+    test(`example view ${ex}/${slugOf(file)} renders`, () => {
       const out = Object.values(runView(file, data).elements).map(e => e.innerHTML).join('');
       assert.ok(out.length > 0);
       assert.doesNotMatch(out, /undefined|NaN|\[object Object\]/);
@@ -65,7 +67,7 @@ for (const ex of ['home-kitchen', 'morning-digest']) {
 }
 
 test('kanban: one column per state, every task once, cards open their task', () => {
-  const { elements } = runView(path.join(repo, 'templates', 'views', 'kanban.html'), kitchen);
+  const { elements } = runView(path.join(repo, 'templates', 'views', 'kanban', 'index.html'), kitchen);
   const html = elements.board.innerHTML;
   assert.deepEqual([...html.matchAll(/class="colh">([^<]+)/g)].map(m => m[1]), ['Planning', 'Ready', 'Doing', 'To check', 'Done', 'Waiting', 'Blocked']);
   const opened = [...html.matchAll(/data-open="(\d+)"/g)].map(m => Number(m[1])).sort((a, b) => a - b);
@@ -73,7 +75,7 @@ test('kanban: one column per state, every task once, cards open their task', () 
 });
 
 test('runtime: a data-open click posts {t:"open"} to the host, and size is posted after onData', () => {
-  const { messages, listeners } = runView(path.join(repo, 'templates', 'views', 'needs-you.html'), kitchen);
+  const { messages, listeners } = runView(path.join(repo, 'templates', 'views', 'needs-you', 'index.html'), kitchen);
   const el = { closest: () => ({ dataset: { open: '4' } }) };
   let prevented = false;
   listeners.click[0]({ target: el, preventDefault: () => { prevented = true; } });
@@ -86,7 +88,7 @@ test('runtime: a data-open click posts {t:"open"} to the host, and size is poste
 });
 
 test('runtime: ui helpers escape text', () => {
-  const { ctx } = runView(path.join(repo, 'templates', 'views', 'kanban.html'), kitchen);
+  const { ctx } = runView(path.join(repo, 'templates', 'views', 'kanban', 'index.html'), kitchen);
   const t = { ...kitchen.tasks[0], title: '<img src=x onerror=alert(1)>', by: '"><b>' };
   const card = ctx.ui.card(t);
   assert.doesNotMatch(card, /<img|"><b>/);
@@ -95,7 +97,7 @@ test('runtime: ui helpers escape text', () => {
 });
 
 test('runs: a thin strip of 14 days; a run that is doing is a bar in progress, never an empty frame', () => {
-  const file = path.join(repo, 'templates', 'views', 'runs.html');
+  const file = path.join(repo, 'templates', 'views', 'runs', 'index.html');
   const today = new Date();
   const ymd = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   const ago = n => { const x = new Date(today); x.setDate(x.getDate() - n); return ymd(x); };

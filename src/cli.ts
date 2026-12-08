@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseQuery, query, val } from './query.js';
 import { check, load } from './task.js';
-import { create, init, set } from './write.js';
+import { checkViews, create, init, listViews, set, viewFile, viewTemplates } from './write.js';
 
 const TEMPLATES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates');
 const args = process.argv.slice(2);
@@ -16,7 +16,7 @@ const WHO = flags.who || process.env.WORKBOARD_WHO || 'agent';
 const [cmd, ...a] = flags.help || flags.h ? ['help'] : rest;
 const kv = (xs: string[]) => Object.fromEntries(xs.filter(x => x.includes('=')).map(x => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; })) as Record<string, string>;
 const copy = (from: string, to: string, force = false) => { if (force || !fs.existsSync(to)) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); return true; } return false; };
-const templates = () => fs.readdirSync(path.join(TEMPLATES, 'views')).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5));
+const templates = () => viewTemplates();
 
 const HELP = `markdown-workboard — tasks are Markdown files; views are computed from them.
 
@@ -24,8 +24,9 @@ const HELP = `markdown-workboard — tasks are Markdown files; views are compute
   workboard new "<title>" [key=value…]                 create tasks/NN-slug.md with the next id
   workboard set <id> key=value… [key=-]                change frontmatter fields (- removes); logs the change
   workboard list [filter…] [sort:field] [group:field]  print tasks, e.g. list state!=done sort:priority
-  workboard check                                      report duplicate ids, unknown states, dangling after:
-  workboard view list | view add <template> [name]     templates: ${templates().join(', ')}
+  workboard check                                      report duplicate ids, unknown states, dangling after:, views without README
+  workboard view list                                  the board's views: slug, name, description
+  workboard view templates | view add <template> [slug] copy a template into views/<slug>/: ${templates().join(', ')}
   workboard serve [--port 4400] [--host 127.0.0.1]     the reference viewer
 
   --root <dir> (or WORKBOARD_ROOT) picks the workboard; --who <name> (or WORKBOARD_WHO) signs the log.`;
@@ -59,12 +60,19 @@ function main(): number {
       return 0;
     }
     case 'check': {
-      const problems = check(load(ROOT));
+      const problems = [...check(load(ROOT)), ...checkViews(ROOT)];
       console.log(problems.length ? problems.join('\n') : 'ok'); return problems.length ? 1 : 0;
     }
     case 'view': {
-      if (a[0] === 'list') { console.log(templates().join('\n')); return 0; }
-      if (a[0] === 'add') { const t = a[1], name = a[2] || t; if (!templates().includes(t)) { console.error(`no template "${t}" (${templates().join(', ')})`); return 2; } const to = path.join(ROOT, 'views', `${name}.html`); if (!copy(path.join(TEMPLATES, 'views', `${t}.html`), to, flags.force === 'true')) { console.error(`${to} exists (use --force)`); return 1; } console.log(`views/${name}.html`); return 0; }
+      if (a[0] === 'list') { console.log(listViews(ROOT).map(v => `${v.slug.padEnd(16)} ${v.name}${v.description ? `  · ${v.description}` : ''}`).join('\n') || '(no views)'); return 0; }
+      if (a[0] === 'templates') { console.log(listViews(TEMPLATES).map(v => `${v.slug.padEnd(16)} ${v.name}  · ${v.description}`).join('\n')); return 0; }
+      if (a[0] === 'add') {
+        const t = a[1], slug = a[2] || t;
+        if (!templates().includes(t)) { console.error(`no template "${t}" (${templates().join(', ')})`); return 2; }
+        if (viewFile(ROOT, slug) && flags.force !== 'true') { console.error(`views/${slug} exists (use --force)`); return 1; }
+        for (const f of ['index.html', 'README.md']) copy(path.join(TEMPLATES, 'views', t, f), path.join(ROOT, 'views', slug, f), true);
+        console.log(`views/${slug}/`); return 0;
+      }
       console.error(HELP); return 2;
     }
     case 'serve': { import('./serve/server.js').then(m => m.startServer({ root: ROOT, port: Number(flags.port || a[0] || 4400), host: flags.host })); return -1; }
