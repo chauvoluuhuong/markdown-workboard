@@ -5,7 +5,3 @@
 ## Board
 
 {{view kanban}}
-
-## Recent changes
-
-{{log 5}}
