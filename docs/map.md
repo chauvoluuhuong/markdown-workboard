@@ -12,7 +12,7 @@
 | [examples/home-kitchen](../examples/home-kitchen) | A project board: goals, milestones, several agents, a custom view. |
 | [examples/morning-digest](../examples/morning-digest) | A scheduled teammate: one task per run, `{{latest}}`, `raw/` files. |
 | [examples/hourly-news](../examples/hourly-news) | A teammate that scans every hour: one task per scan, the `feed` view, runs marked new as they land. |
-| [docs/proof/](proof) | Screenshots of the reference viewer on the examples. |
+| [docs/proof/](proof) | Screenshots of the reference viewer on the three examples: the `home-kitchen` portal (dark) and a task (light), the `morning-digest` portal (light), the `hourly-news` `feed` view (light). |
 | [CHANGELOG.md](../CHANGELOG.md) | Changes per version. |
 
 When the format or the view contract changes, update `SPEC.md`, then `templates/AGENTS.md` and `templates/VIEWS.md` (and the copies in `examples/`), then `CHANGELOG.md`.

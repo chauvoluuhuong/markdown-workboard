@@ -1,8 +1,8 @@
 # markdown-workboard
 
-A workboard for humans and agents where every task is a Markdown file and the files are the only source of truth. Views, counts and the front page are computed from the files, so any of them can be thrown away and rebuilt.
+**markdown-workboard lets humans and agents work together on the same Markdown files by giving those files state.**
 
-**The core concept: a Markdown file that carries its own state; agents read the content and the states to build the right view.**
+Each task is one Markdown file that carries its own state in its frontmatter (`state: doing`, who has it, what it waits for), so a human and an agent read and change the very same file. Everything else (views, counts, the front page, live updates) is computed from those files and never typed, so any of it can be thrown away and rebuilt.
 
 ![The reference viewer on the home-kitchen example](docs/proof/home-kitchen-portal-dark.png)
 
@@ -15,9 +15,9 @@ npx @chauvoluuhuong/markdown-workboard new "Write the landing page" by=Claude go
 npx @chauvoluuhuong/markdown-workboard serve      # http://127.0.0.1:4400
 ```
 
-The package is not on npm yet. Until it is, clone this repository, run `npm install && npm run build && npm link`, and use `workboard` in place of `npx @chauvoluuhuong/markdown-workboard`.
+Installed in a project (`npm install @chauvoluuhuong/markdown-workboard`), the command is `workboard`.
 
-`init` creates `tasks/`, four views, `portal.md`, `log.md`, `AGENTS.md` and `VIEWS.md`. Try the examples: `workboard serve --root examples/home-kitchen`.
+`init` creates `tasks/`, four views, `portal.md`, `log.md`, `AGENTS.md` and `VIEWS.md`. The examples are in the repository, not in the npm package: clone it and try `workboard serve --root examples/home-kitchen` (a project), `examples/morning-digest` (a daily teammate) or `examples/hourly-news` (an hourly teammate with the live `feed` view).
 
 ## Three units
 
