@@ -62,6 +62,20 @@ test('watch: onChange gets the board and what changed; dot files are not changes
   } finally { stop(); }
 });
 
+test('watch: when the board folder goes away the watch stops and says nothing; stop() is still safe', async () => {
+  const root = tmp();
+  init(root, { views: [] });
+  create(root, 'Scan 09:00', { kind: 'scan' });
+  let calls = 0;
+  const stop = watch(root, () => { calls++; }, 40);
+  await new Promise(r => setTimeout(r, 150));
+  calls = 0;
+  fs.rmSync(root, { recursive: true, force: true });
+  await new Promise(r => setTimeout(r, 300));
+  assert.equal(calls, 0, 'a vanished board is not "every task removed"');
+  assert.doesNotThrow(() => { stop(); stop(); });
+});
+
 test('runtime: onData gets changes, empty on the first call, the host\'s on a {t:"data"} message', () => {
   const seen = [], listeners = {};
   const body = { getBoundingClientRect: () => ({ height: 1 }), insertAdjacentHTML() {} };
@@ -102,7 +116,7 @@ test('viewer: a task change reaches the open pages as data and changes; another 
 });
 
 test('feed: runs newest first with their headlines; a run that lands is new until it is opened', () => {
-  const html = fs.readFileSync(path.join(here, '..', 'templates', 'views', 'feed.html'), 'utf8');
+  const html = fs.readFileSync(path.join(here, '..', 'templates', 'views', 'feed', 'index.html'), 'utf8');
   const feed = { innerHTML: '' }, listeners = {};
   const ctx = vm.createContext({ console, document: { body: { getBoundingClientRect: () => ({ height: 1 }) }, getElementById: () => feed }, parent: { postMessage() {} }, addEventListener: (t, f) => (listeners[t] ||= []).push(f), ResizeObserver: class { observe() {} } });
   ctx.window = ctx;

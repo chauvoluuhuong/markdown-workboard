@@ -1,5 +1,5 @@
 // The reference viewer: one page, no build, no client framework. Views are the user's HTML files in views/, each run in
-// a sandboxed iframe with the theme, the runtime (query, ui, host) and the data inlined. The page reloads on any change.
+// a sandboxed iframe with the theme, the runtime (query, ui, host) and the data inlined. A task change is pushed to the open views as data; any other change reloads the page.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';

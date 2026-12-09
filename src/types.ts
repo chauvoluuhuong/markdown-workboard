@@ -71,7 +71,7 @@ export interface Changes {
   removed: number[];
   /** Tasks whose labels or body differ: the label names (and `body`), plus `from` / `to` when the state moved. */
   changed: { id: number; fields: string[]; from?: State; to?: State }[];
-  /** The files touched, relative to the board (`tasks/04-payments.md`, `views/kanban.html`); empty where the platform does not say. */
+  /** The files touched, relative to the board (`tasks/04-payments.md`, `views/kanban/index.html`); empty where the platform does not say. */
   files: string[];
 }
 
