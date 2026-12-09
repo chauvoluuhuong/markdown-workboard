@@ -1,21 +1,21 @@
-# Bếp Nhà
+# Home Kitchen
 
-Khoá học nấu ăn online. Đang làm **{{count state=doing}}**, chờ anh **{{count needs_you=yes state!=done}}**, xong **{{count state=done}}**.
+An online cooking course. Doing **{{count state=doing}}**, waiting for you **{{count needs_you=yes state!=done}}**, done **{{count state=done}}**.
 
 {{view needs-you}}
 
-## Bảng
+## Board
 
 {{view kanban}}
 
-## Mục tiêu
+## Goals
 
 {{view goals}}
 
-## Lịch
+## Timeline
 
 {{view timeline}}
 
-## Gần đây
+## Recent
 
 {{log 5}}

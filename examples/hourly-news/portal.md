@@ -1,10 +1,10 @@
-# Tin mỗi giờ
+# Hourly news
 
-Scout quét tin mỗi đầu giờ và ghi một task cho mỗi lần quét. Bản quét nào về trong lúc trang đang mở sẽ được đánh dấu **new** cho tới khi bạn mở nó.
+Scout scans the news at the top of every hour and writes one task per scan. A scan that lands while this page is open is marked **new** until you open it.
 
 {{view feed}}
 
-## Bản quét mới nhất
+## The latest scan
 
 {{latest kind=scan}}
 

@@ -129,24 +129,24 @@ test('feed: runs newest first with their headlines; a run that lands is new unti
   ctx.onData(d, none);
   assert.deepEqual([...feed.innerHTML.matchAll(/class="need run[^"]*" href="#" data-open="(\d+)"/g)].map(m => m[1]), ['5', '4', '3', '2', '1']);
   assert.match(feed.innerHTML, /<b>2026-12-08<\/b><span>5 runs · 14 articles · 1 failed<\/span>/);
-  assert.match(feed.innerHTML, /<li>Bộ công bố lịch thi tốt nghiệp năm 2027<\/li>/);
-  assert.doesNotMatch(feed.innerHTML, /<li>Hà Nội công bố phương án vé liên thông metro và buýt<\/li>/, 'the headline the summary already says is not repeated');
+  assert.match(feed.innerHTML, /<li>Ministry announces the 2027 graduation exam dates<\/li>/);
+  assert.doesNotMatch(feed.innerHTML, /<li>Hanoi announces one ticket for metro and bus<\/li>/, 'the headline the summary already says is not repeated');
   assert.equal((feed.innerHTML.match(/<a class="none"/g) || []).length, 19, 'an hour without a run is an empty cell');
   assert.match(feed.innerHTML, /class="failed" data-open="3"/);
   assert.doesNotMatch(feed.innerHTML, /chip new/);
 
   // 11:00 starts: a run that is still doing is shown scanning, not new
-  const scan = { ...d.tasks[4], id: 6, title: 'Quét tin 11:00', state: 'doing', body: '', labels: { kind: 'scan', date: '2026-12-08 11:00' } };
+  const scan = { ...d.tasks[4], id: 6, title: 'News scan 11:00', state: 'doing', body: '', labels: { kind: 'scan', date: '2026-12-08 11:00' } };
   ctx.onData({ ...d, tasks: [...d.tasks, scan] }, { ...none, added: [6] });
   assert.match(feed.innerHTML, /scanning now/);
   assert.doesNotMatch(feed.innerHTML, /chip new/);
   // it lands: new, flashed once, and the count says so
-  const done = { ...scan, state: 'done', labels: { ...scan.labels, summary: 'Tin 11 giờ', articles: '2' }, body: '- **Một tin** — hai câu.\n' };
+  const done = { ...scan, state: 'done', labels: { ...scan.labels, summary: 'The 11:00 news', articles: '2' }, body: '- **One story** — two sentences.\n' };
   const after = { ...d, tasks: [...d.tasks, done] };
   ctx.onData(after, { ...none, changed: [{ id: 6, fields: ['state', 'summary', 'articles', 'body'], from: 'doing', to: 'done' }] });
   assert.match(feed.innerHTML, /class="need run fresh land" href="#" data-open="6"/);
   assert.match(feed.innerHTML, /<span class="chip new">1 new<\/span>/);
-  assert.match(feed.innerHTML, /<b>Tin 11 giờ<\/b><span class="chip new">new<\/span><ul class="heads"><li>Một tin<\/li>/);
+  assert.match(feed.innerHTML, /<b>The 11:00 news<\/b><span class="chip new">new<\/span><ul class="heads"><li>One story<\/li>/);
   // an unrelated change later: still new, not flashed again
   ctx.onData(after, { ...none, changed: [{ id: 1, fields: ['topics'] }] });
   assert.match(feed.innerHTML, /class="need run fresh" href="#" data-open="6"/);
