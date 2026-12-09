@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-09
 
 - **A view is a folder** `views/<slug>/` with `index.html` and `README.md` (`name:` for a host's selector, `description:` one line). Flat `views/<slug>.html` keeps working (name = slug); the folder wins when both exist. Format and view contract v0.2 ([SPEC.md](SPEC.md) §7).
 - `listViews(root)` returns `{slug, name, description, file}` (was a list of names). New: `viewFile(root, slug)`, `checkViews(root)`, type `ViewInfo`.
