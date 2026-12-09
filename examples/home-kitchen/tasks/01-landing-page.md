@@ -1,22 +1,22 @@
 ---
 id: 1
-title: Landing page cho khóa học
+title: Landing page for the course
 state: done
 by: Claude
-goal: Ra mắt khóa học
+goal: Course launch
 milestone: Beta
 due: 2026-12-10
 after: 4, 5
 order: 3
 ---
-**Xong khi:** trang mở được ở bepnha.vn, có nút đăng ký, đo được lượt bấm.
+**Done when:** the page opens at homekitchen.example, has a sign-up button, and clicks are counted.
 
-## Bước
-- [x] Viết nội dung 5 phần — 12-02
-- [x] Dựng trang tĩnh, mobile trước — 12-04
-- [x] Nút đăng ký nối form — 12-05
-- [x] Đo lượt bấm bằng Plausible — 12-06
+## Steps
+- [x] Write the 5 sections — 12-02
+- [x] Build the static page, mobile first — 12-04
+- [x] Sign-up button wired to the form — 12-05
+- [x] Count clicks with Plausible — 12-06
 
-## Ghi chú
-- Font Be Vietnam Pro đọc tốt hơn Inter với dấu tiếng Việt.
-- Hero bằng ảnh thật của bếp, không dùng ảnh stock: tỉ lệ bấm tăng từ 2% lên 5% trong thử A/B.
+## Notes
+- Be Vietnam Pro reads better than Inter for the dish names with Vietnamese accents.
+- The hero is a real photo of the kitchen, not stock: click rate went from 2% to 5% in the A/B test.
