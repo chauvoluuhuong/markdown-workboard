@@ -56,7 +56,7 @@ When a person asks a question ("what waits on me?", "what did Scout bring this m
 
 ## Add a view
 
-From a template (`kanban`, `needs-you`, `goals`, `timeline`, `by-person`, `next-up`, `runs`):
+From a template (`kanban`, `needs-you`, `goals`, `timeline`, `by-person`, `next-up`, `runs`, `feed`):
 
 ```bash
 workboard view add kanban board
@@ -121,8 +121,9 @@ set('.', 'tasks/04-take-payments.md', { state: 'to_check' }, 'Codex');
 | `check(tasks)` | Duplicate or missing ids, unknown states, bad dates, dangling `after`. |
 | `snapshot(root)`, `viewDocument(html, data, {css})`, `runtimeScript()`, `VIEW_CSP` | Run views in your own host's sandbox. |
 | `init(root, {views, portal})`, `writeView(root, slug, html, {name, description})`, `listViews(root)`, `viewFile(root, slug)`, `checkViews(root)`, `viewTemplates()` | Start a board; write a view as `views/<slug>/` keeping one `.prev.html` backup; list views with their name and description; report broken view folders. |
-| `watch(root, onChange)`, `startServer({root, port})` | Watch a board; the reference viewer. |
-| `STATES`, `LABEL`, `PRIORITIES`, types `Task`, `Query`, `Group`, `WorkboardData`, `ViewInfo` | Constants and types. |
+| `watch(root, (data, changes) => …)`, `diff(before, after)` | Hear every change of a board: the new data and what changed (`added`, `removed`, `changed` by task id, `files`). |
+| `startServer({root, port})` | The reference viewer. |
+| `STATES`, `LABEL`, `PRIORITIES`, types `Task`, `Query`, `Group`, `WorkboardData`, `ViewInfo`, `Changes` | Constants and types. |
 
 No runtime dependency. Node 20 or later.
 

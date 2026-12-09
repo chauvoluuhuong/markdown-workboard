@@ -50,7 +50,7 @@ export interface Query {
 
 export interface Group { key: string; label: string; tasks: Task[] }
 
-/** What a view's `onData(data)` receives. */
+/** What a view's `onData(data, changes)` receives as `data`. */
 export interface WorkboardData {
   /** The first `# heading` of portal.md, or the folder name. */
   title: string;
@@ -61,6 +61,18 @@ export interface WorkboardData {
   goals: string[];
   /** Set by a host that runs the board on a schedule (a teammate's), absent otherwise. */
   schedule?: Schedule;
+}
+
+/** What `watch` reports next to the data: what changed since its last report, by task id. A view gets it as `onData(data, changes)`. */
+export interface Changes {
+  /** Ids of task files that are new. */
+  added: number[];
+  /** Ids of task files that are gone. */
+  removed: number[];
+  /** Tasks whose labels or body differ: the label names (and `body`), plus `from` / `to` when the state moved. */
+  changed: { id: number; fields: string[]; from?: State; to?: State }[];
+  /** The files touched, relative to the board (`tasks/04-payments.md`, `views/kanban.html`); empty where the platform does not say. */
+  files: string[];
 }
 
 /** A board's schedules as its host knows them (the `runs` template draws `next`). Times are ISO strings. */

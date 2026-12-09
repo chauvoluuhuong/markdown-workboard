@@ -8,6 +8,7 @@ import { parseQuery, query, val } from '../query.js';
 import { STATES, type Task } from '../types.js';
 import { runtimeScript, snapshot, viewDocument } from '../view.js';
 import { listViews, viewFile } from '../write.js';
+import { watch } from '../watch.js';
 import { PAGE, THEME } from './css.js';
 import { bar, esc, inline, md, pill } from './md.js';
 
@@ -76,15 +77,31 @@ document.addEventListener('load',e=>{if(e.target.matches&&e.target.matches('ifra
 </script></head><body><div class="wrap">
 <aside><h1>${esc(title())}</h1><p class="sub">markdown workboard</p>${nav}</aside><main>${sections.map(([id, h]) => `<section class="page" id="${id}">${h}</section>`).join('')}</main></div>
 <script>
-const show=()=>{const id=decodeURIComponent((location.hash||'#home').slice(1));const on=document.getElementById(id)?id:'home';document.querySelectorAll('.page').forEach(s=>s.classList.toggle('on',s.id===on));document.querySelectorAll('.pn').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+on));askSize();window.scrollTo(0,0)};
+const show=keep=>{const id=decodeURIComponent((location.hash||'#home').slice(1));const on=document.getElementById(id)?id:'home';document.querySelectorAll('.page').forEach(s=>s.classList.toggle('on',s.id===on));document.querySelectorAll('.pn').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+on));askSize();keep===true||window.scrollTo(0,0)};
 addEventListener('hashchange',show);show();
-new EventSource('/events').onmessage=()=>location.reload();
+// A task changed: every view frame gets the new data and what changed, and keeps running. The page around the frames is
+// patched from a fresh copy: a part without a frame is replaced, a frame is left alone. Anything that does not line up reloads.
+const patch=(a,b)=>{if(a.matches('iframe.frame'))return b.matches('iframe.frame');if(!a.querySelector('iframe.frame')){if(a.innerHTML!==b.innerHTML)a.innerHTML=b.innerHTML;return !b.querySelector('iframe.frame')}return a.children.length===b.children.length&&[...a.children].every((c,i)=>c.tagName===b.children[i].tagName&&patch(c,b.children[i]))};
+const live=async m=>{
+  document.querySelectorAll('iframe.frame').forEach(f=>f.contentWindow&&f.contentWindow.postMessage({t:'data',data:m.data,changes:m.changes},'*'));
+  const doc=new DOMParser().parseFromString(await(await fetch('/')).text(),'text/html'),main=document.querySelector('main');
+  document.querySelector('aside').innerHTML=doc.querySelector('aside').innerHTML;
+  for(const s of main.querySelectorAll('section.page'))if(!doc.getElementById(s.id))s.remove();
+  for(const s of doc.querySelectorAll('section.page')){const cur=document.getElementById(s.id);if(!cur)main.appendChild(document.importNode(s,true));else if(!patch(cur,s))return location.reload()}
+  show(true);
+};
+new EventSource('/events').onmessage=e=>{const m=JSON.parse(e.data);m.data?live(m).catch(()=>location.reload()):location.reload()};
 </script></body></html>`;
   }
 
   const clients = new Set<http.ServerResponse>();
-  let timer: NodeJS.Timeout | undefined;
-  const watcher = fs.watch(ROOT, { recursive: true }, (_, f) => { if (f && /\.(md|html)$/.test(String(f)) && !/(^|\/)\./.test(String(f))) { clearTimeout(timer); timer = setTimeout(() => clients.forEach(r => r.write('data: changed\n\n')), 150); } });
+  // a change to task files (and the log they write) goes to the open pages as data; anything else (a view, portal.md, a doc) reloads them
+  const stop = watch(ROOT, (d, changes) => {
+    if (changes.files.length && !changes.files.some(f => /\.(md|html)$/.test(f))) return;
+    const soft = changes.files.length > 0 && changes.files.every(f => f.startsWith('tasks/') || f === 'log.md');
+    const line = `data: ${JSON.stringify(soft ? { data: d, changes } : {})}\n\n`;
+    clients.forEach(r => r.write(line));
+  }, 150);
 
   const server = http.createServer((req, res) => {
     const u = new URL(req.url || '/', 'http://x');
@@ -97,7 +114,7 @@ new EventSource('/events').onmessage=()=>location.reload();
       res.writeHead(404); res.end('not here');
     } catch (e) { res.writeHead(500, { 'content-type': 'text/plain' }); res.end(String((e as Error).stack || e)); }
   });
-  server.on('close', () => { clearTimeout(timer); watcher.close(); clients.forEach(r => r.end()); });
+  server.on('close', () => { stop(); clients.forEach(r => r.end()); });
   const port = opts.port ?? 4400, host = opts.host ?? '127.0.0.1';
   server.listen(port, host, () => { if (!opts.quiet) console.log(`workboard: http://${host}:${(server.address() as { port: number }).port}  (${ROOT})`); });
   return server;

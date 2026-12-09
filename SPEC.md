@@ -170,11 +170,11 @@ A view answers one question a human asked. It is written by an agent (or copied 
 2. The theme CSS, the runtime script and `window.__DATA__ = data`, inline.
 3. The view file as written.
 
-After `DOMContentLoaded` the runtime calls the view's global `onData(data)`, and again for every `{t:'data', data}` message, then reports its height.
+After `DOMContentLoaded` the runtime calls the view's global `onData(data, changes)`, and again for every `{t:'data', data, changes?}` message, then reports its height. `changes` says what moved since the data the view had before: empty on the first call and when the host sends none.
 
 **Globals.** `query`, `val`, `matches`, `parseQuery`, `STATES`, `LABEL`; `ui.esc`, `ui.pill(state)`, `ui.bar(done, all)`, `ui.who(task)`, `ui.chips(task)`, `ui.card(task)`, `ui.row(task, what?)`; `host.open(id)`, `host.view(name)`. Any element with `data-open="<id>"` opens that task on click.
 
-**Messages.** View to host: `{t:'open', id}`, `{t:'view', name}`, `{t:'size', h}`. Host to view: `{t:'data', data}`, `{t:'size?'}` (asks for the height again).
+**Messages.** View to host: `{t:'open', id}`, `{t:'view', name}`, `{t:'size', h}`. Host to view: `{t:'data', data, changes?}`, `{t:'size?'}` (asks for the height again).
 
 **Data.**
 
@@ -189,6 +189,19 @@ interface Task {
   body: string;                               // the Markdown under the frontmatter
 }
 ```
+
+**Changes.** `watch(root, onChange)` calls `onChange(data, changes)` whenever a file of the board changes (dot files excepted). A host passes both on to its open views in `{t:'data', data, changes}`.
+
+```ts
+interface Changes {
+  added: number[];                            // ids of task files that are new
+  removed: number[];                          // ids of task files that are gone
+  changed: { id: number; fields: string[]; from?: State; to?: State }[];   // labels that differ (and `body`); from/to when the state moved
+  files: string[];                            // files touched, relative to the board; a view or portal.md here means: rebuild the frame
+}
+```
+
+`data` is always the whole board, so a view may ignore `changes` and draw again from `data`. A task whose `id` changes is one `removed` and one `added`.
 
 `title` is the first `# heading` of `portal.md` (or the folder name); `log` holds the entries without `- `, newest first; `goals` the distinct `goal` labels in the order met.
 

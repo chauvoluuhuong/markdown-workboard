@@ -41,9 +41,10 @@ function runView(file, data) {
 
 const kitchen = snapshot(path.join(repo, 'examples', 'home-kitchen'));
 const digest = snapshot(path.join(repo, 'examples', 'morning-digest'));
+const hourly = snapshot(path.join(repo, 'examples', 'hourly-news'));
 
 for (const file of htmlIn(path.join(repo, 'templates', 'views'))) {
-  for (const [name, data] of [['home-kitchen', kitchen], ['morning-digest', digest]]) {
+  for (const [name, data] of [['home-kitchen', kitchen], ['morning-digest', digest], ['hourly-news', hourly]]) {
     test(`template ${slugOf(file)} renders ${name} data`, () => {
       const { elements } = runView(file, data);
       const out = Object.values(elements).map(e => e.innerHTML).join('');
@@ -55,8 +56,7 @@ for (const file of htmlIn(path.join(repo, 'templates', 'views'))) {
   }
 }
 
-for (const ex of ['home-kitchen', 'morning-digest']) {
-  const data = ex === 'home-kitchen' ? kitchen : digest;
+for (const [ex, data] of [['home-kitchen', kitchen], ['morning-digest', digest], ['hourly-news', hourly]]) {
   for (const file of htmlIn(path.join(repo, 'examples', ex, 'views'))) {
     test(`example view ${ex}/${slugOf(file)} renders`, () => {
       const out = Object.values(runView(file, data).elements).map(e => e.innerHTML).join('');

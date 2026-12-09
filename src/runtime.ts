@@ -1,10 +1,10 @@
 // Runs inside a view's sandboxed iframe (served as /workboard/runtime.js). No imports: scripts/build-runtime.mjs
 // concatenates dist/query.js (export keywords stripped) and this file into one classic script.
-// Globals a view gets: query, val, matches, parseQuery, STATES, LABEL, ui, host, and onData(data) is called by the host.
-import type { Task, WorkboardData } from './types.js';
+// Globals a view gets: query, val, matches, parseQuery, STATES, LABEL, ui, host, and onData(data, changes) is called by the host.
+import type { Changes, Task, WorkboardData } from './types.js';
 
 declare const query: unknown; // provided by query.js in the same script
-declare function onData(data: WorkboardData): void;
+declare function onData(data: WorkboardData, changes: Changes): void;
 
 const STATES = ['planning', 'ready', 'doing', 'to_check', 'done', 'waiting', 'blocked', 'failed'];
 const LABEL: Record<string, string> = { planning: 'Planning', ready: 'Ready', doing: 'Doing', to_check: 'To check', done: 'Done', waiting: 'Waiting', blocked: 'Blocked', failed: 'Failed' };
@@ -43,7 +43,7 @@ addEventListener('click', e => {
 // Tell the host how tall the content is (the body, not the frame, so a frame can also shrink). The host may ask again
 // with {t:'size?'} in case it was not listening yet when the first message went out.
 const size = () => parent.postMessage({ t: 'size', h: Math.ceil(document.body ? document.body.getBoundingClientRect().height : 0) }, '*');
-// Data arrives inline (window.__DATA__) or by message {t:'data', data}; onData runs once the view's own script is in place.
+// Data arrives inline (window.__DATA__) or by message {t:'data', data, changes?}; onData runs once the view's own script is in place.
 // A view whose own script fails (a syntax error, a throw at load) shows the error in its own frame; the page around it is untouched.
 const shown = new Set<string>();
 const showError = (msg: string) => {
@@ -52,9 +52,10 @@ const showError = (msg: string) => {
   if (document.body) put(); else addEventListener('DOMContentLoaded', put);
 };
 addEventListener('error', e => showError((e as ErrorEvent).message || 'script error'));
-const run = (d: WorkboardData | undefined) => {
+// `changes` says what moved since the data the view had before: nothing on the first call, then whatever the host's watch reported.
+const run = (d: WorkboardData | undefined, c?: Changes) => {
   if (!d || typeof onData !== 'function') return;
-  try { onData(d); } catch (err) { showError((err as Error).message); }
+  try { onData(d, { added: [], removed: [], changed: [], files: [], ...c }); } catch (err) { showError((err as Error).message); }
   size();
 };
 addEventListener('DOMContentLoaded', () => {
@@ -62,7 +63,7 @@ addEventListener('DOMContentLoaded', () => {
   run((window as unknown as { __DATA__?: WorkboardData }).__DATA__);
 });
 addEventListener('message', e => {
-  if (e.data && e.data.t === 'data') run(e.data.data);
+  if (e.data && e.data.t === 'data') run(e.data.data, e.data.changes);
   else if (e.data && e.data.t === 'size?') size();
 });
 void query; void STATES; void ui; void host;
