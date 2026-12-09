@@ -25,7 +25,9 @@ export function watch(root: string, onChange: (data: WorkboardData, changes: Cha
   let timer: NodeJS.Timeout | undefined;
   let prev = snapshot(root).tasks;
   const files = new Set<string>();
+  let stop = () => {};
   const fire = () => {
+    if (!fs.existsSync(root)) return stop(); // the board itself is gone: say nothing (it is not "every task removed") and stop
     let data: WorkboardData;
     try { data = snapshot(root); } catch { return; } // a file caught half-written or just deleted: the next event brings the board
     const changes = { ...diff(prev, data.tasks), files: [...files].sort() };
@@ -38,8 +40,8 @@ export function watch(root: string, onChange: (data: WorkboardData, changes: Cha
     if (file) files.add(file);
     clearTimeout(timer); timer = setTimeout(fire, debounceMs);
   });
-  const stop = () => { clearTimeout(timer); w.close(); };
-  // a watcher whose folder goes away emits 'error'; unheard, that would end the host's process. The watch just stops.
+  stop = () => { clearTimeout(timer); w.close(); };
+  // where the platform reports a vanished folder as 'error', unheard that would end the host's process. The watch just stops.
   w.on('error', stop);
-  return stop;
+  return () => stop();
 }
