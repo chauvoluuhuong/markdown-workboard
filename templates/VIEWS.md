@@ -16,7 +16,7 @@ views/open-by-goal/
 - `name:`: three words at most, in the user's words ("Needs you", "Open by goal").
 - `description:`: one line, the question the view answers.
 
-The view answers one question a human asked. The app runs `index.html` in a sandbox with the data already loaded and calls your `onData(data)`. No build, no imports, no network: the sandbox blocks every fetch.
+The view answers one question a human asked. The app runs `index.html` in a sandbox with the data already loaded and calls your `onData(data, changes)`, again each time the board changes. No build, no imports, no network: the sandbox blocks every fetch.
 
 ```html
 <!-- What is open, by goal, soonest first. -->
@@ -37,6 +37,7 @@ function onData(d) {
 - `query(tasks, {filter, sort, group, order})` → `[{key, label, tasks}]`. Filters `key=a,b`, `key!=a`, `key!=` (has the field). Sort by a field, `-field` descending; `priority` and `order` sort by rank; tasks without the field go last. A comma label (`topics: a, b`) puts a task in both groups. Grouping by `state` keeps the empty main columns.
 - `val(task, 'field')`: any field as a string, derived ones included (`steps` → `2/5`, `needs_you` → `yes`).
 - `ui.card(t)` the task card, `ui.row(t, what?)` a list row, `ui.pill(state)`, `ui.bar(done, all)`, `ui.who(t)`, `ui.chips(t)`, `ui.esc(s)`.
+- `changes`, the second argument of `onData`: what moved since the last call. `changes.added` and `changes.removed` are task ids, `changes.changed` is `[{id, fields, from?, to?}]` (`from` / `to` when the state moved). Empty on the first call. Use it to mark what just arrived; the `feed` template does. `d` is always the whole board, so a view that ignores `changes` is still right.
 - `host.open(id)` opens a task; any element with `data-open="4"` does the same on click. `host.view(name)` goes to another view.
 - Theme classes: `.cols .col .colh`, `.panel`, `.need`, `.goal`, `.pbar`, `.chip`, `.pill`, `.idchip`, `.empty`, `.muted`, `.meta`. Colors as CSS variables: `--ok --warn --bad --accent --plan` and their `-soft` versions, `--line --surface --hover --ink --muted`. Light and dark both follow the system.
 

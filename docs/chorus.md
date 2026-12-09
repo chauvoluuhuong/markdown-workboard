@@ -15,12 +15,12 @@ How Chorus replaces its Portal model (a JSON state variable plus a Markdown temp
 
 - The Portal reads the project's `tasks/` with `load(root)` and shapes it with `query(tasks, q)`. Counts, lists and boards come from labels, never from text typed into a document.
 - Portal Markdown (`portal.md`, task bodies, `docs/*.md`) goes through `fill(markdown, task, tasks, link)` before Chorus's own Markdown renderer. Pass `link` so `{{task 4}}` points at Chorus's task route. Chorus handles the viewer forms itself: `{{view name}}`, `{{latest …}}`, `{{log N}}`.
-- Views run in Chorus's existing sandbox: an iframe with `sandbox="allow-scripts"` and `srcdoc = viewDocument(viewHtml, snapshot(root))`. The document carries its own CSP (`VIEW_CSP`) and needs no network. Chorus listens for `{t:'open', id}` (open the task), `{t:'view', name}` and `{t:'size', h}` (set the frame height), and may send `{t:'data', data}` to refresh a view without reloading it. `watch(root, onChange)` tells Chorus when to refresh.
+- Views run in Chorus's existing sandbox: an iframe with `sandbox="allow-scripts"` and `srcdoc = viewDocument(viewHtml, snapshot(root))`. The document carries its own CSP (`VIEW_CSP`) and needs no network. Chorus listens for `{t:'open', id}` (open the task), `{t:'view', name}` and `{t:'size', h}` (set the frame height), and sends `{t:'data', data, changes}` to refresh a view without reloading it. `watch(root, (data, changes) => …)` tells Chorus when: it hands over the new board and what changed (`added`, `removed`, `changed` by task id, and the `files` touched). Chorus adds its own `data.schedule`, posts the message to every open frame of that board, and rebuilds a frame only when `changes.files` names its view file.
 
 ## Two places
 
 1. **Project Portal** — the board of one project: its `tasks/`, `views/`, `portal.md`.
-2. **Teammate page** — the page of one teammate (for example Scout). The same files, filtered to that teammate: `query(tasks, { filter: ['by=Scout'] })`, or the teammate's own folder when it keeps one. Its default views are `runs` (one bar per run) and `{{latest kind=…}}`.
+2. **Teammate page** — the page of one teammate (for example Scout). The same files, filtered to that teammate: `query(tasks, { filter: ['by=Scout'] })`, or the teammate's own folder when it keeps one. Its default views are `runs` (one bar per run) and `{{latest kind=…}}`; a teammate that runs many times a day (a scan every hour) gets `feed`, which marks the runs that land while the page is open.
 
 ## Views: agents first, a button for humans
 
