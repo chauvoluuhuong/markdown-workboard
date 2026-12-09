@@ -7,10 +7,11 @@
 - `writeView(root, slug, html, {name, description})` writes the folder form, keeps one `views/<slug>/.prev.html`, makes or updates the README, and moves a flat view into its folder.
 - `init` and `workboard view add` copy template folders; the templates and examples ship as folders with READMEs. `workboard view list` lists the board's views; `view templates` the templates; `workboard check` also checks the views.
 - The reference viewer names views by their README and shows the description.
-
 - `watch(root, onChange)` now calls `onChange(data, changes)`: the board as views receive it and what changed since the last call (`Changes`: `added`, `removed`, `changed` with `fields` and `from` / `to`, `files`). Dot files no longer count as changes. `diff(before, after)` is exported.
 - View contract: `onData(data, changes)`; the host message is `{t:'data', data, changes?}`. Views that take one argument work as before.
 - Reference viewer: a task change updates the open views in place (no reload) and patches the page around them; other changes still reload.
+- `watch` stops by itself, without a last report, when the board folder goes away.
+- The examples are in English; the README opens with what the library is for.
 - `feed` template and the `hourly-news` example: a teammate that scans every hour, runs newest first with their headlines, the day as a strip of hours, runs marked new as they land.
 - `init(root, {views, portal})` exported (the CLI uses it); `writeView` keeps one `.prev` backup; `listViews`, `viewTemplates`, `templatesDir`.
 - `create` claims its id with an exclusive file, so two writers at once never get the same id.

@@ -1,7 +1,7 @@
 {
   "name": "@chauvoluuhuong/markdown-workboard",
   "version": "0.2.0",
-  "description": "Tasks are Markdown files; views are computed from them. A workboard for humans and agents.",
+  "description": "Humans and agents work together on Markdown files that carry their own state: one file per task, and views, counts and live updates computed from the files.",
   "license": "Apache-2.0",
   "type": "module",
   "repository": {

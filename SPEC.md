@@ -1,6 +1,6 @@
 # Markdown Workboard — Specification v0.2
 
-**A Markdown file that carries its own state; agents read the content and the states to build the right view.**
+**Humans and agents work together on the same Markdown files because each file carries its own state; everything else is computed from the files.**
 
 A task is one Markdown file. Its frontmatter is the state code reads (layer 1); its body is the document people and agents read (layer 2). The task files are the only source of truth. Views, the portal, the log and every count are derived from them and can be rebuilt at any time.
 
